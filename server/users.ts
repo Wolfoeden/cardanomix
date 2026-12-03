@@ -70,6 +70,15 @@ export function toPublicUser(row: Pick<UserRow, "id" | "display_name" | "created
   };
 }
 
+/** Darf diese Wallet Produkte einstellen? Im Shop-Modus nur Shop- und Admin-Wallets. */
+export function canSell(ctx: AppContext, identity: string): boolean {
+  return (
+    ctx.config.openMarketplace ||
+    ctx.config.adminIdentities.has(identity) ||
+    ctx.config.sellerIdentities.has(identity)
+  );
+}
+
 export async function toMe(ctx: AppContext, row: UserRow): Promise<Me> {
   const stats = await loadStats(ctx.db, [row.id]);
   return {
@@ -77,6 +86,7 @@ export async function toMe(ctx: AppContext, row: UserRow): Promise<Me> {
     identity: row.identity,
     receiveAddress: row.receive_address,
     isAdmin: ctx.config.adminIdentities.has(row.identity),
+    canSell: canSell(ctx, row.identity),
   };
 }
 

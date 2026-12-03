@@ -11,8 +11,13 @@ import { badRequest, conflict, forbidden, notFound } from "../http";
 import type { UserRow } from "../users";
 import { conversationFor } from "./chat";
 import { listingRow } from "./listings";
+import { PAYMENT_ASSET_IDS, type PaymentAssetId } from "../../shared/payment-assets";
+import { tokenConfig, tokenQuote } from "./quotes";
 export const orderInput = z
-  .object({ deliveryDetails: z.string().trim().max(1500).default("") })
+  .object({
+    deliveryDetails: z.string().trim().max(1500).default(""),
+    paymentAsset: z.enum(PAYMENT_ASSET_IDS).default("ada"),
+  })
   .strict();
 export const orderActionInput = z
   .object({
@@ -45,6 +50,11 @@ export interface OrderRow {
   buyer_name: string;
   tx_hash: string | null;
   confirmations: number | null;
+  payment_asset: string;
+  asset_unit: string | null;
+  asset_amount: unknown;
+  asset_decimals: number | null;
+  asset_rate: string;
 }
 const SELECT =
   "select o.*,s.display_name as seller_name,b.display_name as buyer_name,p.tx_hash,p.confirmations from cardanomix.orders o join cardanomix.users s on s.id=o.seller_id join cardanomix.users b on b.id=o.buyer_id left join cardanomix.order_payments p on p.order_id=o.id";
@@ -63,6 +73,11 @@ export function requireParty(row: OrderRow, user: UserRow) {
 export function toOrder(r: OrderRow): Order {
   return {
     id: r.id,
+    paymentAsset: r.payment_asset as PaymentAssetId,
+    assetAmount: r.asset_amount == null ? null : String(r.asset_amount),
+    assetUnit: r.asset_unit,
+    assetDecimals: r.asset_decimals == null ? null : Number(r.asset_decimals),
+    assetRate: r.asset_rate,
     listingId: r.listing_id,
     title: r.title,
     description: r.description,
@@ -105,7 +120,9 @@ export async function createOrder(
   user: UserRow,
   listingId: string,
   details: string,
+  paymentAsset: PaymentAssetId = "ada",
 ) {
+  const token = paymentAsset === "ada" ? null : tokenConfig(ctx, paymentAsset);
   const feeAddress = ctx.config.feeAddress ?? DEFAULT_FEE_ADDRESS,
     fee = parseAddress(feeAddress),
     expected = ctx.config.network === "mainnet" ? 1 : 0;
@@ -139,6 +156,9 @@ export async function createOrder(
       throw badRequest(
         "Die Verkäuferadresse ist ungültig oder gehört zu einem anderen Netzwerk.",
       );
+    const quote = token
+      ? await tokenQuote(ctx, token, BigInt(String(l.price_lovelace)) + BigInt(String(l.shipping_lovelace)))
+      : null;
     const conversationId = await conversationFor(
       tx,
       listingId,
@@ -146,7 +166,7 @@ export async function createOrder(
       l.seller_id,
     );
     const { rows } = await tx.query<{ id: string }>(
-      "insert into cardanomix.orders (listing_id,buyer_id,seller_id,conversation_id,title,description,terms,price_lovelace,shipping_lovelace,fee_lovelace,seller_address,fee_address,delivery,delivery_details,payment_deadline,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id",
+      "insert into cardanomix.orders (listing_id,buyer_id,seller_id,conversation_id,title,description,terms,price_lovelace,shipping_lovelace,fee_lovelace,seller_address,fee_address,delivery,delivery_details,payment_deadline,created_at,payment_asset,asset_unit,asset_amount,asset_decimals,asset_rate) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) returning id",
       [
         listingId,
         user.id,
@@ -172,6 +192,11 @@ export async function createOrder(
         details,
         new Date(ctx.now().getTime() + 900000),
         ctx.now(),
+        paymentAsset,
+        token?.unit ?? null,
+        quote ? quote.amount.toString() : null,
+        token?.decimals ?? null,
+        quote?.rate ?? "",
       ],
     );
     await tx.query(

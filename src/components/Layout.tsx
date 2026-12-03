@@ -65,15 +65,17 @@ function AccountMenu() {
       </button>
       {open && (
         <div className="menu" role="menu">
-          <Link to="/konto" role="menuitem">
-            Meine Trades
-          </Link>
-          <Link to="/konto?tab=angebote" role="menuitem">
-            Meine Angebote
-          </Link>
-          <Link to="/konto?tab=inserate" role="menuitem">Meine Inserate</Link>
           <Link to="/konto?tab=bestellungen" role="menuitem">Bestellungen</Link>
           <Link to="/konto?tab=nachrichten" role="menuitem">Nachrichten</Link>
+          {me.canSell && (
+            <>
+              <Link to="/marktplatz/angebot/neu" role="menuitem">Neues Produkt</Link>
+              <Link to="/konto?tab=inserate" role="menuitem">Meine Produkte</Link>
+            </>
+          )}
+          <Link to="/konto" role="menuitem">
+            ADA-Trades
+          </Link>
           <Link to="/konto?tab=profil" role="menuitem">
             Profil &amp; Wallet
           </Link>
@@ -113,7 +115,6 @@ function MainNav({ open }: { open: boolean }) {
       <Link to="/?type=service" className={onShop && type === "service" ? "active" : ""}>
         Dienstleistungen
       </Link>
-      <NavLink to="/ada-handeln">ADA handeln</NavLink>
       <NavLink to="/so-funktionierts">So funktioniert’s</NavLink>
     </nav>
   );
@@ -168,15 +169,14 @@ export function Layout({ children }: { children: ReactNode }) {
               CardanoMix
             </Link>
             <p>
-              Merch und Dienstleistungen, bezahlt mit ADA direkt aus deiner Wallet. Jede Zahlung ist auf der
-              Cardano-Blockchain nachvollziehbar.
+              Merch und Dienstleistungen, bezahlt direkt aus deiner Cardano-Wallet. Jede Zahlung ist auf der
+              Blockchain nachvollziehbar.
             </p>
           </div>
           <nav className="footer-col" aria-label="Shop">
             <span>Shop</span>
             <Link to="/">Alle Produkte</Link>
             <Link to="/?type=service">Dienstleistungen</Link>
-            <Link to="/ada-handeln">ADA handeln</Link>
             <Link to="/so-funktionierts">So funktioniert’s</Link>
           </nav>
           <nav className="footer-col" aria-label="Rechtliches">
@@ -197,7 +197,10 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <div className="container footer-base">
           <span>© {new Date().getFullYear()} CardanoMix</span>
-          <span>Bezahlung in ADA · Cardano {config?.network === "preprod" ? "Preprod" : "Mainnet"}</span>
+          <span>
+            Bezahlung in {(config?.paymentAssets ?? [{ ticker: "ADA" }]).map((asset) => asset.ticker).join(" · ")} ·
+            Cardano {config?.network === "preprod" ? "Preprod" : "Mainnet"}
+          </span>
         </div>
       </footer>
     </div>

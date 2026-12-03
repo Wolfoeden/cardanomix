@@ -5,6 +5,7 @@ import {
   type PaymentPreview,
 } from "../../shared/marketplace";
 import { addressToBech32, parseAddress, sameBytes } from "../cardano/address";
+import { sameAssets, tokenValue, valueAssets } from "../cardano/assets";
 import { type AppContext } from "../context";
 import { ChainError } from "../escrow/chain";
 import { chainFor } from "../escrow/service";
@@ -53,12 +54,20 @@ async function payment(ctx: AppContext, id: string) {
   );
   return rows[0];
 }
+/** Betrag, den die vorbereitete Transaktion an den Verkäufer zahlt (erste Ausgabe). */
+function sellerOutput(txHex: string) {
+  const output = CSL.FixedTransaction.from_hex(txHex).body().outputs().get(0);
+  return { lovelace: Number(output.amount().coin().to_str()), assets: valueAssets(output.amount()) };
+}
 function preview(o: OrderRow, p: PaymentRow): PaymentPreview {
+  const seller = sellerOutput(p.tx_hex);
   return {
     txHex: p.tx_hex,
     txHash: p.tx_hash,
     sellerAddress: o.seller_address,
-    sellerLovelace: Number(o.price_lovelace) + Number(o.shipping_lovelace),
+    sellerLovelace: seller.lovelace,
+    sellerAssetAmount: o.asset_unit ? (seller.assets.get(o.asset_unit) ?? 0n).toString() : null,
+    assetUnit: o.asset_unit,
     feeAddress: o.fee_address,
     feeLovelace: Number(o.fee_lovelace),
     networkFeeLovelace: Number(
@@ -118,6 +127,10 @@ export async function preparePayment(
         string,
         Awaited<ReturnType<typeof chain.addressUtxos>>
       >();
+      // Token-Zahlung: Eingänge mit Tokens sind nötig und werden samt aller Tokens gegen die Chain geprüft.
+      const tokenUnit = o.asset_unit,
+        tokenAmount = tokenUnit ? BigInt(String(o.asset_amount)) : 0n;
+      let tokenAvailable = 0n;
       for (const hex of input.utxos) {
         const u = CSL.TransactionUnspentOutput.from_hex(hex),
           source = u.output(),
@@ -130,7 +143,8 @@ export async function preparePayment(
             : !sameBytes(a.bytes, owner.bytes))
         )
           throw badRequest("Wallet-UTxO gehört nicht zum angemeldeten Käufer.");
-        if (source.amount().multiasset()) continue;
+        const walletAssets = valueAssets(source.amount());
+        if (walletAssets.size && !tokenUnit) continue;
         const address = addressToBech32(a.bytes);
         if (!sources.has(address))
           sources.set(address, await chain.addressUtxos(address));
@@ -141,23 +155,56 @@ export async function preparePayment(
         seen.add(key);
         const onchain = sources
           .get(address)!
-          .find((x) => x.txHash === hash && x.index === index && !x.hasAssets);
+          .find((x) => x.txHash === hash && x.index === index);
         if (
           !onchain ||
-          onchain.lovelace !== Number(source.amount().coin().to_str())
+          onchain.lovelace !== Number(source.amount().coin().to_str()) ||
+          !sameAssets(
+            walletAssets,
+            new Map(
+              Object.entries(onchain.assets ?? {}).map(([unit, quantity]) => [unit, BigInt(quantity)]),
+            ),
+          ) ||
+          (walletAssets.size === 0 && onchain.hasAssets)
         )
           throw badRequest(
             "Wallet-Guthaben hat sich geändert. Bitte erneut verbinden.",
           );
         keys.set(key, Buffer.from(a.paymentKeyHash).toString("hex"));
+        if (tokenUnit) tokenAvailable += walletAssets.get(tokenUnit) ?? 0n;
         utxos.add(u);
       }
       if (!utxos.len())
-        throw badRequest("Keine verfügbaren ADA-UTxOs ohne Tokens gefunden.");
+        throw badRequest(
+          tokenUnit
+            ? "Keine verfügbaren UTxOs in der Wallet gefunden."
+            : "Keine verfügbaren ADA-UTxOs ohne Tokens gefunden.",
+        );
+      if (tokenUnit && tokenAvailable < tokenAmount)
+        throw badRequest("Nicht genug Token in der Wallet für diese Bestellung.");
       const builder = txBuilder(params),
-        sellerAmount = Number(o.price_lovelace) + Number(o.shipping_lovelace);
+        dataCost = CSL.DataCost.new_coins_per_byte(
+          CSL.BigNum.from_str(String(params.coinsPerUtxoByte)),
+        ),
+        minAda = (out: CSL.TransactionOutput) =>
+          BigInt(CSL.min_ada_for_output(out, dataCost).to_str());
+      if (tokenUnit) {
+        // Token an den Verkäufer; dazu das gesetzlich nötige Mindest-ADA, das der Käufer trägt.
+        const draft = CSL.TransactionOutput.new(
+          CSL.Address.from_bech32(o.seller_address),
+          tokenValue(0n, tokenUnit, tokenAmount),
+        );
+        builder.add_output(
+          CSL.TransactionOutput.new(
+            CSL.Address.from_bech32(o.seller_address),
+            tokenValue(minAda(draft), tokenUnit, tokenAmount),
+          ),
+        );
+      }
       const outputs: [string, number][] = [
-        [o.seller_address, sellerAmount],
+        ...(tokenUnit
+          ? []
+          : [[o.seller_address, Number(o.price_lovelace) + Number(o.shipping_lovelace)] as [string, number]]),
         [o.fee_address, PLATFORM_FEE_LOVELACE],
       ];
       for (const [address, amount] of outputs) {
@@ -165,15 +212,7 @@ export async function preparePayment(
           CSL.Address.from_bech32(address),
           CSL.Value.new(CSL.BigNum.from_str(String(amount))),
         );
-        const minimum = Number(
-          CSL.min_ada_for_output(
-            out,
-            CSL.DataCost.new_coins_per_byte(
-              CSL.BigNum.from_str(String(params.coinsPerUtxoByte)),
-            ),
-          ).to_str(),
-        );
-        if (amount < minimum)
+        if (BigInt(amount) < minAda(out))
           throw badRequest(
             "Der feste Betrag unterschreitet das aktuelle Cardano-Mindest-ADA. Die Gebühr wird nicht erhöht.",
           );
@@ -181,7 +220,9 @@ export async function preparePayment(
       }
       builder.add_inputs_from(
         utxos,
-        CSL.CoinSelectionStrategyCIP2.LargestFirst,
+        tokenUnit
+          ? CSL.CoinSelectionStrategyCIP2.LargestFirstMultiAsset
+          : CSL.CoinSelectionStrategyCIP2.LargestFirst,
       );
       const ttl = slotAt(ctx.config.network, new Date(o.payment_deadline));
       builder.set_ttl_bignum(CSL.BigNum.from_str(String(ttl)));

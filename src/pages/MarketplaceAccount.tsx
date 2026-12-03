@@ -1,18 +1,23 @@
 import { Link } from "react-router";
 import { LISTING_LABELS, ORDER_LABELS } from "../../shared/marketplace";
 import { formatAda } from "../../shared/money";
+import { formatAssetAmount, orderAsset } from "../../shared/payment-assets";
 import { ErrorNotice, Spinner, EmptyState } from "../components/Ui";
+import { useAuth } from "../auth";
 import { useLoad } from "../hooks";
 import { marketApi } from "../marketplace-api";
 export function ListingsTab() {
   const { data, error, loading } = useLoad(() => marketApi.myListings(), []);
+  const { me } = useAuth();
   if (error) return <ErrorNotice error={error} />;
   if (loading) return <Spinner />;
   return (
     <div className="stack">
-      <Link className="btn btn-secondary" to="/marktplatz/angebot/neu">
-        Neues Inserat
-      </Link>
+      {me?.canSell && (
+        <Link className="btn btn-secondary" to="/marktplatz/angebot/neu">
+          Neues Produkt
+        </Link>
+      )}
       {data?.listings.length ? (
         <ul className="list">
           {data.listings.map((l) => (
@@ -55,9 +60,9 @@ export function OrdersTab() {
             <span className="list-main">
               <strong>{o.title}</strong>
               <span className="muted small">
-                {formatAda(
-                  o.priceLovelace + o.shippingLovelace + o.feeLovelace,
-                )}{" "}
+                {o.assetAmount
+                  ? `${formatAssetAmount(o.assetAmount, orderAsset(o))} + ${formatAda(o.feeLovelace)}`
+                  : formatAda(o.priceLovelace + o.shippingLovelace + o.feeLovelace)}{" "}
                 · {o.buyerName} / {o.sellerName}
               </span>
             </span>

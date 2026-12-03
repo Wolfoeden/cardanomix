@@ -9,7 +9,7 @@ import { parseAdaToLovelace } from "../../shared/money";
 import { toIso, type AppContext } from "../context";
 import type { Queryable } from "../db";
 import { badRequest, conflict, forbidden, notFound } from "../http";
-import type { UserRow } from "../users";
+import { canSell, type UserRow } from "../users";
 import { imageUrls } from "./storage";
 
 export const listingSchema = z
@@ -153,6 +153,8 @@ export async function saveListing(
       if (!["draft", "active", "paused"].includes(row.status))
         throw conflict("Dieses Angebot kann nicht bearbeitet werden.");
     } else {
+      if (!canSell(ctx, user.identity))
+        throw forbidden("Nur der CardanoMix-Shop kann Produkte einstellen.");
       const { rows } = await tx.query<{ count: string }>(
         "select count(*) from cardanomix.listings where seller_id=$1 and status not in ('sold','archived','hidden')",
         [user.id],

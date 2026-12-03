@@ -1,6 +1,12 @@
 # CardanoMix
 
-Allgemeiner Marktplatz für Waren, digitale Produkte und Dienstleistungen. Kostenlos inserieren; Käufer zahlen Kaufpreis und Versand direkt an den Verkäufer sowie exakt 1 ADA Plattformgebühr. Der bestehende ADA/Fiat-Handel mit Native-Script-Treuhand bleibt unter /ada-handeln verfügbar.
+Shop für CardanoMix-Merch, digitale Produkte und Dienstleistungen. Standardmäßig dürfen nur Shop-Wallets (SHOP_SELLER_STAKE_ADDRESSES) und Admins Produkte einstellen; OPEN_MARKETPLACE=1 öffnet den Marktplatz wieder für alle. Käufer zahlen Kaufpreis und Versand direkt an den Verkäufer sowie exakt 1 ADA Plattformgebühr. Der bestehende ADA/Fiat-Handel mit Native-Script-Treuhand bleibt unter /ada-handeln erreichbar, ist aber nicht mehr verlinkt.
+
+## Zahlungsmittel
+
+Preise werden in ADA festgelegt. Zusätzlich lassen sich NIGHT (Midnight) und USDR als Cardano-Token freischalten (PAYMENT_NIGHT_* und PAYMENT_USDR_*, siehe .env.example). Beim Bestellen rechnet der Server Kaufpreis plus Versand zum aktuellen USD-Kurs in die Token-Menge um (aufgerundet), speichert Menge, Asset-ID und Kurs in der Bestellung und baut daraus die Transaktion: Token plus Mindest-ADA an den Verkäufer, 1 ADA an die Gebührenadresse, Wechselgeld samt aller übrigen Token zurück an den Käufer. Token-UTxOs der Wallet werden vor der Verwendung vollständig gegen Koios geprüft. Ohne frischen Kurs (höchstens fünf Minuten alt) gibt es keine Token-Bestellung; ADA-Zahlungen sind davon unabhängig.
+
+Die Asset-IDs stehen bewusst nicht im Code. Vor dem Setzen auf cardanoscan.io oder cexplorer.io prüfen, dass Policy-ID, Asset-Name und Nachkommastellen zum offiziellen Token gehören. Ein falscher Eintrag würde einen anderen Token als Zahlung akzeptieren.
 
 Eine Blockchain-Zahlung beweist keine Lieferung: bezahlt, versandt/erbracht und abgeschlossen sind getrennte Zustände. Rückzahlungen müssen Verkäufer separat signieren.
 
@@ -39,6 +45,8 @@ Supabase-Projekt 300: uhxwaonnkvicfekzefbn. Netlify-Site cardanomix-p2p: 5f438ba
 | ESCROW_ARBITER_SECRET   | Unverändertes Geheimnis zur Ableitung bestehender Treuhandschlüssel               |
 | CARDANO_NETWORK         | mainnet oder preprod                                                              |
 | ADMIN_STAKE_ADDRESSES   | Moderator-Wallets                                                                 |
+| SHOP_SELLER_STAKE_ADDRESSES | Shop-Wallets, die Produkte einstellen dürfen                                  |
+| PAYMENT_NIGHT_* / PAYMENT_USDR_* | Optionale Token-Zahlung; UNIT, DECIMALS und PRICE, siehe .env.example    |
 
 Vorschauen erhalten keine Produktionsschlüssel. Vollständige Vorschautests erfolgen lokal mit Testdaten und Preprod. Unkonfigurierte Cloud-Vorschauen geben für Datenbankoperationen einen Fehler zurück.
 

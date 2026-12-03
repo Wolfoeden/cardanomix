@@ -1,3 +1,4 @@
+import type { PaymentAssetId } from "./payment-assets";
 export const LISTING_TYPES = ["goods", "digital", "service"] as const;
 export const CATEGORIES = [
   "electronics",
@@ -86,6 +87,13 @@ export interface Listing {
 }
 export interface Order {
   id: string;
+  /** "ada" oder das Token, mit dem bezahlt wird. */
+  paymentAsset: PaymentAssetId;
+  /** Bei Token-Zahlung: eingefrorene Menge (kleinste Einheit) für Kaufpreis und Versand. */
+  assetAmount: string | null;
+  assetUnit: string | null;
+  assetDecimals: number | null;
+  assetRate: string;
   listingId: string;
   title: string;
   description: string;
@@ -114,7 +122,10 @@ export interface PaymentPreview {
   txHex: string;
   txHash: string;
   sellerAddress: string;
+  /** Bei Token-Zahlung nur das Mindest-ADA, das mit den Token an den Verkäufer geht. */
   sellerLovelace: number;
+  sellerAssetAmount: string | null;
+  assetUnit: string | null;
   feeAddress: string;
   feeLovelace: number;
   networkFeeLovelace: number;

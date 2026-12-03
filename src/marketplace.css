@@ -312,3 +312,33 @@ fieldset {
     transition: none;
   }
 }
+.pay-choice {
+  gap: 0;
+}
+.pay-option {
+  display: grid;
+  grid-template-columns: auto 4.5rem 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.pay-option.disabled {
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+.pay-option input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  accent-color: var(--text);
+}
+.pay-amount {
+  justify-self: end;
+}
+.pay-choice small {
+  margin-top: 10px;
+}

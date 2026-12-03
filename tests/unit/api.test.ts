@@ -6,7 +6,11 @@ import { createTestWallet, utf8ToHex } from "../helpers/wallet";
 describe("Öffentliche Endpunkte", () => {
   it("liefert Netzwerk, Kurse und Statistik", async () => {
     const api = await createTestApi();
-    expect((await api.call("GET", "/api/config")).body).toEqual({ network: "mainnet", networkId: 1 });
+    expect((await api.call("GET", "/api/config")).body).toEqual({
+      network: "mainnet",
+      networkId: 1,
+      paymentAssets: [{ id: "ada", ticker: "ADA", name: "Cardano", decimals: 6, unit: null }],
+    });
     expect((await api.call("GET", "/api/prices")).body.prices.EUR.priceMicro).toBe(450_000);
     expect((await api.call("GET", "/api/stats")).body).toEqual({ activeOffers: 0, completedTrades: 0, traders: 0 });
     expect((await api.call("GET", "/api/gibts-nicht")).status).toBe(404);

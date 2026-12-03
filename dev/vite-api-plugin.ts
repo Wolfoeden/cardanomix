@@ -93,8 +93,11 @@ export function devApiPlugin(): Plugin {
           }
           // Nur lokal: simulierte Blockchain für Tests und Entwicklung
           if (path === "/__dev/ledger/fund" && ledger && req.method === "POST") {
-            const input = (await (await toRequest(req)).json()) as { address: string; lovelace: number };
-            await send(res, Response.json({ txHash: ledger.fund(input.address, input.lovelace) }));
+            const input = (await (await toRequest(req)).json()) as { address: string; lovelace: number; unit?: string; quantity?: string };
+            const txHash = input.unit
+              ? ledger.fundToken(input.address, input.lovelace, input.unit, BigInt(input.quantity ?? "0"))
+              : ledger.fund(input.address, input.lovelace);
+            await send(res, Response.json({ txHash }));
             return;
           }
           if (path === "/__dev/ledger/utxos" && ledger) {
@@ -102,7 +105,13 @@ export function devApiPlugin(): Plugin {
             const utxos = ledger.utxosAt(address);
             await send(
               res,
-              Response.json({ utxos: utxos.map((utxo) => utxo.outputHex), lovelace: utxos.reduce((sum, u) => sum + u.lovelace, 0) }),
+              Response.json({
+                utxos: utxos.map((utxo) => utxo.outputHex),
+                lovelace: utxos.reduce((sum, u) => sum + u.lovelace, 0),
+                tokens: Object.fromEntries(
+                  [...new Set(utxos.flatMap((u) => [...u.assets.keys()]))].map((unit) => [unit, ledger!.tokenBalance(address, unit).toString()]),
+                ),
+              }),
             );
             return;
           }

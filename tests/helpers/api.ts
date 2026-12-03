@@ -24,6 +24,8 @@ export async function createTestApi(
       arbiterSecret: "schlichter-geheimnis-fuer-tests-0123456789",
       network: "mainnet",
       adminIdentities: new Set(),
+      sellerIdentities: new Set(),
+      openMarketplace: true,
       ...overrides,
     },
     prices: fakePriceSource(),

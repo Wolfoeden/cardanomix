@@ -8,7 +8,7 @@ import {
 } from "../../shared/marketplace";
 import { fiatCentsFor, formatAda, formatFiat } from "../../shared/money";
 import { ErrorNotice, Spinner, EmptyState } from "../components/Ui";
-import { useDocumentTitle, useLoad, usePrices } from "../hooks";
+import { useConfig, useDocumentTitle, useLoad, usePrices } from "../hooks";
 import { marketApi } from "../marketplace-api";
 
 /** Reiter der Shop-Übersicht; der Wert ist der Angebotstyp in der URL. */
@@ -62,6 +62,7 @@ export function MarketplacePage() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const { data, error, loading, reload } = useLoad(() => marketApi.listings(params), [params.toString()]);
   const offset = Number(params.get("offset") ?? 0) || 0;
+  const tickers = (useConfig()?.paymentAssets ?? [{ ticker: "ADA" }]).map((asset) => asset.ticker);
   const filtered = Boolean(params.get("q") || params.get("category") || params.get("min") || params.get("max"));
 
   const change = (key: string, value: string) => {
@@ -188,12 +189,12 @@ export function MarketplacePage() {
 
       <section className="shop-notes" aria-label="Bezahlung">
         <div>
-          <h3>Bezahlt mit ADA</h3>
+          <h3>Bezahlt mit {tickers.length > 1 ? `${tickers.slice(0, -1).join(", ")} oder ${tickers.at(-1)}` : tickers[0]}</h3>
           <p>Du bezahlst direkt aus deiner Cardano-Wallet. Kein Konto, keine Kartendaten.</p>
         </div>
         <div>
           <h3>Nachvollziehbar</h3>
-          <p>Kaufpreis und 1 ADA Plattformgebühr gehen in einer Transaktion an feste, sichtbare Adressen.</p>
+          <p>Kaufpreis und 1 ADA Plattformgebühr gehen in einer Transaktion an feste, sichtbare Adressen. Du prüfst alles vor dem Signieren.</p>
         </div>
         <div>
           <h3>Persönlich</h3>

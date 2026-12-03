@@ -1,3 +1,4 @@
+import type { PaymentAsset } from "./payment-assets";
 import type { EscrowStatus, Fiat, OfferSide, OfferStatus, PaymentMethod, TradeStatus } from "./constants";
 
 export type CardanoNetwork = "mainnet" | "preprod";
@@ -22,6 +23,8 @@ export interface Me extends PublicUser {
   identity: string;
   receiveAddress: string;
   isAdmin: boolean;
+  /** Darf Produkte einstellen (Shop-Wallet, Admin oder offener Marktplatz). */
+  canSell: boolean;
 }
 
 export interface Offer {
@@ -177,6 +180,14 @@ export interface PricesResponse {
 export interface ConfigResponse {
   network: CardanoNetwork;
   networkId: 0 | 1;
+  /** ADA und die im Shop aktivierten Token. */
+  paymentAssets: PaymentAsset[];
+}
+
+/** Richtpreis eines Betrags in jedem aktiven Zahlungsmittel; amount null = gerade kein Kurs. */
+export interface PaymentQuote {
+  asset: PaymentAsset;
+  amount: string | null;
 }
 
 export interface MarketStats {

@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { FIATS, OFFER_SIDES, PAYMENT_METHODS } from "../shared/constants";
 import { parseFiatToCents } from "../shared/money";
+import { ADA_ASSET } from "../shared/payment-assets";
+import { paymentAssets, tokenQuote } from "./marketplace/quotes";
 import type {
+  PaymentQuote,
   ConfigResponse,
   MarketStats,
   UserProfileResponse,
@@ -283,18 +286,22 @@ route(
 route(
   "POST",
   "/api/listings/:listingId/orders",
-  async ({ ctx, params, request, requireViewer }) =>
-    json(
+  async ({ ctx, params, request, requireViewer }) => {
+    const user = await requireViewer();
+    const input = await readJson(request, orderInput);
+    return json(
       {
         order: await createOrder(
           ctx,
-          await requireViewer(),
+          user,
           params.listingId,
-          (await readJson(request, orderInput)).deliveryDetails,
+          input.deliveryDetails,
+          input.paymentAsset,
         ),
       },
       { status: 201 },
-    ),
+    );
+  },
 );
 route("GET", "/api/me/orders", async ({ ctx, requireViewer }) => {
   const user = await requireViewer();
@@ -457,8 +464,26 @@ route("GET", "/api/config", async ({ ctx }) => {
   const body: ConfigResponse = {
     network: ctx.config.network,
     networkId: networkId(ctx.config.network),
+    paymentAssets: paymentAssets(ctx),
   };
   return json(body);
+});
+
+/** Richtpreise in NIGHT/USDR für einen ADA-Betrag; verbindlich ist erst der Kurs beim Bestellen. */
+route("GET", "/api/payment-quotes", async ({ ctx, url }) => {
+  const raw = url.searchParams.get("lovelace") ?? "";
+  if (!/^\d{1,15}$/.test(raw) || Number(raw) < 1) throw badRequest("Ungültiger Betrag.");
+  const lovelace = BigInt(raw);
+  const quotes: PaymentQuote[] = [{ asset: ADA_ASSET, amount: lovelace.toString() }];
+  for (const token of ctx.config.paymentTokens ?? []) {
+    const { priceSource: _, ...asset } = token;
+    try {
+      quotes.push({ asset, amount: (await tokenQuote(ctx, token, lovelace)).amount.toString() });
+    } catch {
+      quotes.push({ asset, amount: null });
+    }
+  }
+  return json({ quotes });
 });
 
 /** Betriebsstatus ohne Geheimnisse: Ist die Datenbank erreichbar und der Login eingerichtet? */

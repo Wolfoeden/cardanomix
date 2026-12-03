@@ -8,6 +8,8 @@ import type {
   Report,
 } from "../shared/marketplace";
 import { request } from "./api";
+import type { PaymentAssetId } from "../shared/payment-assets";
+import type { PaymentQuote } from "../shared/types";
 const id = (value: string) => encodeURIComponent(value);
 export const marketApi = {
   listings: (params: URLSearchParams) =>
@@ -47,10 +49,13 @@ export const marketApi = {
     request("DELETE", `/api/listings/${id(key)}/images/${id(imageId)}`),
   order: (key: string) =>
     request<{ order: Order }>("GET", `/api/orders/${id(key)}`),
-  buy: (key: string, deliveryDetails: string) =>
+  buy: (key: string, deliveryDetails: string, paymentAsset: PaymentAssetId = "ada") =>
     request<{ order: Order }>("POST", `/api/listings/${id(key)}/orders`, {
       deliveryDetails,
+      paymentAsset,
     }),
+  quotes: (lovelace: number) =>
+    request<{ quotes: PaymentQuote[] }>("GET", `/api/payment-quotes?lovelace=${lovelace}`),
   myOrders: () => request<{ orders: Order[] }>("GET", "/api/me/orders"),
   paymentTx: (key: string, utxos: string[], changeAddress: string) =>
     request<PaymentPreview>("POST", `/api/orders/${id(key)}/payment-tx`, {

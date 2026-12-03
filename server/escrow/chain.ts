@@ -6,6 +6,8 @@ export interface ChainUtxo {
   index: number;
   lovelace: number;
   hasAssets: boolean;
+  /** Native Tokens: "Policy-ID + Asset-Name (hex)" → Menge als Dezimalstring. */
+  assets: Record<string, string>;
 }
 
 export interface ProtocolParams {
@@ -91,15 +93,27 @@ export function koiosChain(options: {
           tx_hash: string;
           tx_index: number;
           value: string | number;
-          asset_list?: unknown[] | null;
+          asset_list?:
+            | { policy_id?: string; asset_name?: string | null; quantity?: string | number }[]
+            | null;
         }[]
       >("/address_utxos", { _addresses: [address], _extended: true });
-      return (Array.isArray(rows) ? rows : []).map((row) => ({
-        txHash: row.tx_hash,
-        index: Number(row.tx_index),
-        lovelace: Number(row.value),
-        hasAssets: Array.isArray(row.asset_list) && row.asset_list.length > 0,
-      }));
+      return (Array.isArray(rows) ? rows : []).map((row) => {
+        const list = Array.isArray(row.asset_list) ? row.asset_list : [];
+        const assets: Record<string, string> = {};
+        for (const item of list) {
+          if (!item?.policy_id) continue;
+          const unit = `${item.policy_id}${item.asset_name ?? ""}`.toLowerCase();
+          assets[unit] = (BigInt(assets[unit] ?? "0") + BigInt(String(item.quantity ?? "0"))).toString();
+        }
+        return {
+          txHash: row.tx_hash,
+          index: Number(row.tx_index),
+          lovelace: Number(row.value),
+          hasAssets: list.length > 0,
+          assets,
+        };
+      });
     },
 
     async protocolParams(strict = false) {

@@ -67,6 +67,19 @@ export async function fund(address: string, ada: number): Promise<void> {
   });
 }
 
+export async function fundToken(address: string, ada: number, unit: string, quantity: bigint): Promise<void> {
+  await fetch(`${BASE_URL}/__dev/ledger/fund`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ address, lovelace: ada * 1_000_000, unit, quantity: quantity.toString() }),
+  });
+}
+
+export async function tokenBalance(address: string, unit: string): Promise<bigint> {
+  const response = await fetch(`${BASE_URL}/__dev/ledger/utxos?address=${address}`);
+  return BigInt(((await response.json()) as { tokens: Record<string, string> }).tokens[unit] ?? "0");
+}
+
 export async function balanceAda(address: string): Promise<number> {
   const response = await fetch(`${BASE_URL}/__dev/ledger/utxos?address=${address}`);
   return ((await response.json()) as { lovelace: number }).lovelace / 1_000_000;

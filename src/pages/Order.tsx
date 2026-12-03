@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ORDER_LABELS, type PaymentPreview } from "../../shared/marketplace";
 import { formatAda } from "../../shared/money";
+import { formatAssetAmount, orderAsset } from "../../shared/payment-assets";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
 import {
@@ -99,16 +100,32 @@ export function OrderPage() {
                 <dt>Plattformgebühr</dt>
                 <dd>{formatAda(o.feeLovelace)}</dd>
               </div>
-              <div>
-                <dt>Gesamt ohne Netzwerkgebühr</dt>
-                <dd>
-                  <strong>
-                    {formatAda(
-                      o.priceLovelace + o.shippingLovelace + o.feeLovelace,
-                    )}
-                  </strong>
-                </dd>
-              </div>
+              {o.assetAmount ? (
+                <>
+                  <div>
+                    <dt>Zahlung in {orderAsset(o).ticker}</dt>
+                    <dd>
+                      <strong>{formatAssetAmount(o.assetAmount, orderAsset(o))}</strong>
+                      <span className="small muted"> für Kaufpreis und Versand, plus 1 ADA Gebühr</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Kurs beim Bestellen</dt>
+                    <dd className="small">{o.assetRate}</dd>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <dt>Gesamt ohne Netzwerkgebühr</dt>
+                  <dd>
+                    <strong>
+                      {formatAda(
+                        o.priceLovelace + o.shippingLovelace + o.feeLovelace,
+                      )}
+                    </strong>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Verkäufer</dt>
                 <dd>{o.sellerName}</dd>
@@ -260,7 +277,7 @@ export function OrderPage() {
       </div>
       {preview && (
         <Modal
-          title="ADA-Zahlung bestätigen"
+          title={`${orderAsset(o).ticker}-Zahlung bestätigen`}
           onClose={() => {
             if (!busy) setPreview(null);
           }}
@@ -270,7 +287,16 @@ export function OrderPage() {
             <div>
               <dt>An den Verkäufer</dt>
               <dd>
+                {preview.sellerAssetAmount && (
+                  <>
+                    {formatAssetAmount(preview.sellerAssetAmount, orderAsset(o))}
+                    {" + "}
+                  </>
+                )}
                 {formatAda(preview.sellerLovelace)}
+                {preview.sellerAssetAmount && (
+                  <span className="small muted"> Mindest-ADA</span>
+                )}
                 <code className="address">{preview.sellerAddress}</code>
               </dd>
             </div>
@@ -288,6 +314,12 @@ export function OrderPage() {
             <div>
               <dt>Gesamt</dt>
               <dd>
+                {preview.sellerAssetAmount && (
+                  <>
+                    {formatAssetAmount(preview.sellerAssetAmount, orderAsset(o))}
+                    {" + "}
+                  </>
+                )}
                 {formatAda(
                   preview.sellerLovelace +
                     preview.feeLovelace +

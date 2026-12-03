@@ -3,10 +3,10 @@
  * Vor dem öffentlichen Start mit echten Daten füllen (§ 5 DDG, Art. 13 DSGVO).
  */
 export const operator = {
-  name: "",
+  name: "Roman Dering",
   street: "",
   city: "",
-  email: "",
+  email: "shop@cardanomix.com",
   phone: "",
   /** z. B. Handelsregister, USt-IdNr. – optional */
   register: "",

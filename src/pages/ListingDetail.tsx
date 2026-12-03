@@ -6,11 +6,65 @@ import {
   LISTING_LABELS,
 } from "../../shared/marketplace";
 import { formatAda } from "../../shared/money";
+import { formatAssetAmount, type PaymentAssetId } from "../../shared/payment-assets";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
 import { ErrorNotice, Spinner } from "../components/Ui";
-import { useDocumentTitle, useLoad, useInterval } from "../hooks";
+import { useConfig, useDocumentTitle, useLoad, useInterval } from "../hooks";
 import { marketApi } from "../marketplace-api";
+/** Auswahl ADA / NIGHT / USDR mit Richtpreisen; verbindlich ist der Kurs beim Bestellen. */
+function PaymentChoice({
+  lovelace,
+  value,
+  onChange,
+}: {
+  lovelace: number;
+  value: PaymentAssetId;
+  onChange: (id: PaymentAssetId) => void;
+}) {
+  const config = useConfig();
+  const tokens = (config?.paymentAssets ?? []).length > 1;
+  const { data } = useLoad(
+    () => (tokens ? marketApi.quotes(lovelace) : Promise.resolve(null)),
+    [lovelace, tokens],
+  );
+  if (!tokens) return null;
+  return (
+    <fieldset className="field pay-choice">
+      <legend>Bezahlen mit</legend>
+      {(data?.quotes ?? config!.paymentAssets.map((asset) => ({ asset, amount: null }))).map(({ asset, amount }) => {
+        const unavailable = asset.id !== "ada" && amount == null;
+        return (
+          <label key={asset.id} className={unavailable ? "pay-option disabled" : "pay-option"}>
+            <input
+              type="radio"
+              name="payment-asset"
+              value={asset.id}
+              checked={value === asset.id}
+              disabled={unavailable}
+              onChange={() => onChange(asset.id)}
+            />
+            <span className="pay-ticker">{asset.ticker}</span>
+            <span className="pay-amount">
+              {asset.id === "ada"
+                ? formatAda(lovelace)
+                : amount
+                  ? `≈ ${formatAssetAmount(amount, asset)}`
+                  : data
+                    ? "gerade kein Kurs"
+                    : "…"}
+            </span>
+          </label>
+        );
+      })}
+      <small className="muted">
+        Token-Preise werden beim Bestellen für 15 Minuten festgeschrieben. Mit Token gehen zusätzlich rund 1,2 ADA
+        Mindest-ADA an den Shop, wie es Cardano für Token-Ausgaben verlangt.
+      </small>
+    </fieldset>
+  );
+}
+
 export function ListingDetailPage() {
   const { id } = useParams(),
     navigate = useNavigate(),
@@ -21,6 +75,7 @@ export function ListingDetailPage() {
   );
   const [selected, setSelected] = useState(0),
     [details, setDetails] = useState(""),
+    [asset, setAsset] = useState<PaymentAssetId>("ada"),
     [busy, setBusy] = useState(false),
     [actionError, setActionError] = useState<string | null>(null),
     [reporting, setReporting] = useState(false),
@@ -211,10 +266,16 @@ export function ListingDetailPage() {
             </div>
           ) : (
             <div className="card stack">
-              <h2>Direkt beim Anbieter kaufen</h2>
+              <h2>Kaufen</h2>
+              <PaymentChoice
+                lovelace={l.priceLovelace + l.shippingLovelace}
+                value={asset}
+                onChange={setAsset}
+              />
               <p className="small muted">
-                Gesamt: {formatAda(l.priceLovelace + l.shippingLovelace + 1e6)}{" "}
-                plus Netzwerkgebühr. Enthält 1 ADA Plattformgebühr.
+                {asset === "ada"
+                  ? `Gesamt: ${formatAda(l.priceLovelace + l.shippingLovelace + 1e6)} plus Netzwerkgebühr, inklusive Versand und 1 ADA Plattformgebühr.`
+                  : "Dazu kommen 1 ADA Plattformgebühr und die Netzwerkgebühr in ADA."}
               </p>
               {l.delivery === "shipping" && (
                 <label className="field">
@@ -233,7 +294,7 @@ export function ListingDetailPage() {
                 className="btn btn-primary"
                 onClick={() =>
                   void action(async () => {
-                    const { order } = await marketApi.buy(l.id, details);
+                    const { order } = await marketApi.buy(l.id, details, asset);
                     navigate(`/bestellung/${order.id}`);
                   })
                 }

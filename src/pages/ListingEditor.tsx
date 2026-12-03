@@ -414,5 +414,16 @@ export function ListingEditorPage() {
         </EmptyState>
       </div>
     );
+  if (!id && !me.canSell)
+    return (
+      <div className="container section">
+        <EmptyState title="Nur für den Shop">
+          <p>Produkte stellt bei CardanoMix nur der Shop selbst ein.</p>
+          <Link className="btn btn-secondary" to="/">
+            Zum Shop
+          </Link>
+        </EmptyState>
+      </div>
+    );
   return id ? <ExistingEditor id={id} /> : <Editor />;
 }
