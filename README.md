@@ -31,14 +31,14 @@ Alle Geschäftstabellen sind schemaqualifiziert. Der Browser erhält keinen Date
 
 ## Produktion
 
-Supabase-Projekt 300: uhxwaonnkvicfekzefbn. Netlify-Site cardanomix-p2p: 5f438ba3-8763-4bd6-b502-144ec5c4329b. Konfiguration ausschließlich für Production; bestehende SESSION_SECRET und ESCROW_ARBITER_SECRET erhalten.
+Supabase-Projekt cardanomix: xmoxzfqmcnsntvqxhtfb (früher x-portal.eu; das Schema flightradar im selben Projekt gehört nicht zu CardanoMix und bleibt unberührt). Schema und Migrationen 20261005141857 bis 20261203120000 sind dort am 03.12.2026 eingespielt. Netlify-Site cardanomix-p2p: 5f438ba3-8763-4bd6-b502-144ec5c4329b. Konfiguration ausschließlich für Production; bestehende SESSION_SECRET und ESCROW_ARBITER_SECRET erhalten.
 
 | Variable                | Zweck                                                                             |
 | ----------------------- | --------------------------------------------------------------------------------- |
-| CARDANOMIX_DATABASE_URL | Transaktionspooler, Port 6543, Nutzer cardanomix_backend.uhxwaonnkvicfekzefbn     |
+| CARDANOMIX_DATABASE_URL | Transaktionspooler, Port 6543, Nutzer cardanomix_backend.xmoxzfqmcnsntvqxhtfb     |
 | CARDANOMIX_DATABASE_CA  | Supabase-CA als PEM; Zertifikat und Hostname werden geprüft                       |
 | CARDANOMIX_ENVIRONMENT  | production; Produktionsdatenbank ist anderen Deployment-Kontexten gesperrt        |
-| SUPABASE_URL            | https://uhxwaonnkvicfekzefbn.supabase.co                                          |
+| SUPABASE_URL            | https://xmoxzfqmcnsntvqxhtfb.supabase.co                                          |
 | SUPABASE_SECRET_KEY     | Serverschlüssel ausschließlich für Backend/Storage                                |
 | PLATFORM_FEE_ADDRESS    | Gebührenadresse aus shared/marketplace.ts; auf Preprod eine Testadresse verwenden |
 | SESSION_SECRET          | Unverändertes Sitzungssignaturgeheimnis                                           |

@@ -4,7 +4,7 @@
  */
 export const operator = {
   name: "Roman Dering",
-  street: "",
+  street: "Heilig-Kreuz-Straße 18",
   city: "",
   email: "shop@cardanomix.com",
   phone: "",
