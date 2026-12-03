@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation } from "react-router";
 import { formatPrice } from "../../shared/money";
 import { useAuth } from "../auth";
 import { useConfig, usePrices } from "../hooks";
-import { Logo, MenuIcon, WalletIcon, CloseIcon } from "./Icons";
+import { social } from "../site";
+import { MenuIcon, WalletIcon, CloseIcon, XIcon } from "./Icons";
 import { Avatar } from "./Ui";
 
 function PriceChip() {
@@ -44,9 +45,9 @@ function AccountMenu() {
   if (!ready) return <span className="account-placeholder" />;
   if (!me) {
     return (
-      <button type="button" className="btn btn-primary" onClick={openLogin} aria-label="Wallet verbinden">
-        <WalletIcon />
-        <span>Wallet verbinden</span>
+      <button type="button" className="header-link wallet-link" onClick={openLogin} aria-label="Wallet verbinden">
+        <WalletIcon size={17} />
+        <span>Wallet</span>
       </button>
     );
   }
@@ -90,6 +91,34 @@ function AccountMenu() {
   );
 }
 
+function XLink({ className }: { className?: string }) {
+  if (!social.x) return null;
+  return (
+    <a className={className ?? "header-link"} href={social.x} target="_blank" rel="noopener noreferrer" aria-label="CardanoMix auf X">
+      <XIcon />
+    </a>
+  );
+}
+
+/** Hauptnavigation; Shop und Dienstleistungen teilen sich die Startseite und unterscheiden sich nur im Filter. */
+function MainNav({ open }: { open: boolean }) {
+  const location = useLocation();
+  const type = new URLSearchParams(location.search).get("type");
+  const onShop = location.pathname === "/";
+  return (
+    <nav className={`nav ${open ? "nav-open" : ""}`} aria-label="Hauptnavigation">
+      <Link to="/" className={onShop && type !== "service" ? "active" : ""}>
+        Shop
+      </Link>
+      <Link to="/?type=service" className={onShop && type === "service" ? "active" : ""}>
+        Dienstleistungen
+      </Link>
+      <NavLink to="/ada-handeln">ADA handeln</NavLink>
+      <NavLink to="/so-funktionierts">So funktioniert’s</NavLink>
+    </nav>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const config = useConfig();
   const [navOpen, setNavOpen] = useState(false);
@@ -97,7 +126,7 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     setNavOpen(false);
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   return (
     <div className="app">
@@ -105,37 +134,27 @@ export function Layout({ children }: { children: ReactNode }) {
         Zum Inhalt springen
       </a>
       {config?.network === "preprod" && (
-        <div className="network-banner">Testnetz (Preprod) – hier wird nur mit Test-ADA gehandelt.</div>
+        <div className="network-banner">Testnetz (Preprod) – hier wird nur mit Test-ADA bezahlt.</div>
       )}
       <header className="header">
         <div className="container header-inner">
-          <Link to="/" className="brand" aria-label="CardanoMix P2P – Startseite">
-            <Logo />
-            <span className="brand-text">
-              CardanoMix <strong>P2P</strong>
-            </span>
-            <span className="beta">Beta</span>
+          <button
+            type="button"
+            className="header-link nav-toggle"
+            aria-label={navOpen ? "Menü schließen" : "Menü öffnen"}
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((value) => !value)}
+          >
+            {navOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+          <MainNav open={navOpen} />
+          <Link to="/" className="wordmark" aria-label="CardanoMix – Startseite">
+            CardanoMix
           </Link>
-          <nav className={`nav ${navOpen ? "nav-open" : ""}`} aria-label="Hauptnavigation">
-            <NavLink to="/" end>
-              Marktplatz
-            </NavLink>
-            <NavLink to="/ada-handeln">ADA handeln</NavLink>
-            <NavLink to="/marktplatz/angebot/neu">Angebot erstellen</NavLink>
-            <NavLink to="/so-funktionierts">So funktioniert’s</NavLink>
-          </nav>
           <div className="header-actions">
             <PriceChip />
+            <XLink />
             <AccountMenu />
-            <button
-              type="button"
-              className="icon-btn nav-toggle"
-              aria-label={navOpen ? "Menü schließen" : "Menü öffnen"}
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen((value) => !value)}
-            >
-              {navOpen ? <CloseIcon /> : <MenuIcon />}
-            </button>
           </div>
         </div>
       </header>
@@ -144,25 +163,41 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="footer">
         <div className="container footer-inner">
-          <div>
-            <div className="brand brand-small">
-              <Logo size={22} />
-              <span className="brand-text">
-                CardanoMix <strong>P2P</strong>
-              </span>
-            </div>
-            <p className="muted small">
-              Waren, digitale Produkte und Dienstleistungen mit ADA bezahlen. Kaufpreis direkt an den Anbieter,
-              1 ADA Plattformgebühr pro Kauf. Für den ADA/Fiat-Handel gibt es einen eigenen Treuhandablauf.
+          <div className="footer-brand">
+            <Link to="/" className="wordmark">
+              CardanoMix
+            </Link>
+            <p>
+              Merch und Dienstleistungen, bezahlt mit ADA direkt aus deiner Wallet. Jede Zahlung ist auf der
+              Cardano-Blockchain nachvollziehbar.
             </p>
           </div>
-          <nav className="footer-links" aria-label="Fußzeile">
+          <nav className="footer-col" aria-label="Shop">
+            <span>Shop</span>
+            <Link to="/">Alle Produkte</Link>
+            <Link to="/?type=service">Dienstleistungen</Link>
+            <Link to="/ada-handeln">ADA handeln</Link>
             <Link to="/so-funktionierts">So funktioniert’s</Link>
-            <Link to="/rechtliches#risiken">Risikohinweis</Link>
-            <Link to="/rechtliches#bedingungen">Nutzungsbedingungen</Link>
-            <Link to="/rechtliches#datenschutz">Datenschutz</Link>
-            <Link to="/rechtliches#impressum">Impressum</Link>
           </nav>
+          <nav className="footer-col" aria-label="Rechtliches">
+            <span>Rechtliches</span>
+            <Link to="/rechtliches#impressum">Impressum</Link>
+            <Link to="/rechtliches#datenschutz">Datenschutz</Link>
+            <Link to="/rechtliches#bedingungen">Bedingungen</Link>
+            <Link to="/rechtliches#risiken">Risikohinweis</Link>
+          </nav>
+          {social.x && (
+            <div className="footer-col">
+              <span>Folgen</span>
+              <a href={social.x} target="_blank" rel="noopener noreferrer">
+                X
+              </a>
+            </div>
+          )}
+        </div>
+        <div className="container footer-base">
+          <span>© {new Date().getFullYear()} CardanoMix</span>
+          <span>Bezahlung in ADA · Cardano {config?.network === "preprod" ? "Preprod" : "Mainnet"}</span>
         </div>
       </footer>
     </div>

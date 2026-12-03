@@ -106,6 +106,6 @@ export function useConfig(): ConfigResponse | null {
 
 export function useDocumentTitle(title: string): void {
   useEffect(() => {
-    document.title = title ? `${title} · CardanoMix P2P` : "CardanoMix P2P – ADA Peer-to-Peer handeln";
+    document.title = title ? `${title} · CardanoMix` : "CardanoMix – Merch & Dienstleistungen mit ADA";
   }, [title]);
 }

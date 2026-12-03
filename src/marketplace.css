@@ -1,208 +1,176 @@
-/* CardanoMix: a cobalt storefront with an open, image-led catalogue. */
-.marketplace {
-  --market-blue: #265ee9;
-  --market-ink: var(--text);
-}
-.market-intro {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr;
-  gap: 3rem;
-  padding: 1.5rem 0 2.5rem;
-  border-bottom: 1px solid var(--border);
-  align-items: center;
-}
-.market-eyebrow {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font: 600 0.72rem var(--mono);
-  color: var(--text-muted);
-  margin-bottom: 1.2rem;
-}
-.market-intro h1 {
-  font-family: "Bahnschrift", "Segoe UI", sans-serif;
-  font-weight: 650;
-  font-size: clamp(2.4rem, 5vw, 4.5rem);
-  letter-spacing: -0.05em;
-  line-height: 1.05;
-}
-.market-intro h1 span {
-  color: var(--primary);
-}
-.market-intro p {
-  max-width: 38rem;
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  margin-bottom: 0;
-}
-.market-start {
-  justify-self: end;
+/* CardanoMix Shop: ruhiges Produktraster nach Galerie-Art. */
+.shop-tabs {
   display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 2rem;
-  border-left: 3px solid var(--primary);
-  max-width: 24rem;
-}
-.market-start small {
-  color: var(--text-muted);
-}
-.market-fee {
-  font-weight: 650;
-  font-size: 1.2rem;
-}
-.market-search {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-end;
-  margin: 2rem 0 1.5rem;
-}
-.market-search .field {
-  flex: 1;
-}
-.market-search input {
-  padding: 1rem;
-}
-.market-search .btn {
-  min-height: 3.5rem;
-}
-.category-strip {
-  display: flex;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
-}
-.category-strip button {
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 40px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  font: inherit;
+  margin: 8px 0 28px;
+  font-family: var(--mono);
   font-size: 0.9rem;
 }
-.category-strip button.selected {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
+.shop-tabs button {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  padding: 4px 18px;
+  cursor: pointer;
+  position: relative;
 }
-.market-filterbar {
+.shop-tabs button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--border-strong);
+}
+.shop-tabs button[aria-pressed="true"] {
+  font-weight: 700;
+}
+.shop-tabs button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shop-filters {
+  margin: 0 0 28px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+.shop-filters summary {
+  cursor: pointer;
+  width: max-content;
+  margin: 0 auto;
+  color: var(--text-muted);
+  list-style: none;
+}
+.shop-filters summary::-webkit-details-marker {
+  display: none;
+}
+.shop-filters summary::after {
+  content: " +";
+}
+.shop-filters[open] summary::after {
+  content: " −";
+}
+.shop-filter-row {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.4fr;
-  gap: 1rem;
-  padding: 1.2rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  grid-template-columns: 2fr 1.2fr 0.8fr 0.8fr 1.2fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
 }
-.market-results-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  margin: 2.5rem 0 1.2rem;
-}
-.market-results-heading h2 {
-  margin: 0;
+.shop-filter-row .btn {
+  min-height: 42px;
 }
 .listing-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 56px 22px;
 }
 .listing-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-  transition: border-color 0.15s;
-}
-.listing-card:hover {
-  border-color: var(--primary);
+  min-width: 0;
 }
 .listing-photo {
   display: block;
-  position: relative;
-  aspect-ratio: 4/3;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: var(--surface-2);
-  color: var(--text);
-  text-decoration: none;
+  background: var(--surface);
 }
 .listing-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
 }
-.listing-type {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  background: var(--surface);
-  border-radius: 6px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+.listing-card:hover .listing-photo img {
+  transform: scale(1.025);
 }
 .listing-placeholder {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: 100%;
   min-height: 12rem;
-  padding: 2rem;
-  color: var(--text-muted);
-  font:
-    600 1.4rem "Bahnschrift",
-    "Segoe UI",
-    sans-serif;
-  text-align: center;
-  background: var(--surface-2);
-}
-.listing-placeholder span {
-  display: block;
-  font: 400 0.8rem var(--font);
-  margin-top: 0.5rem;
+  color: var(--surface-3);
+  font-family: var(--serif);
+  font-size: 6rem;
+  background: var(--surface);
 }
 .listing-card-body {
-  padding: 1.25rem;
+  padding-top: 18px;
 }
-.listing-card-body h2 {
-  font-size: 1.2rem;
-  min-height: 2.9rem;
-  margin: 0.5rem 0;
-  overflow-wrap: anywhere;
-}
-.listing-card-body h2 a {
-  color: var(--text);
-  text-decoration: none;
-}
-.listing-card-bottom {
+.listing-card-title {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
-  margin-bottom: 0.65rem;
+  gap: 12px;
 }
-.listing-card-bottom strong {
-  font:
-    650 1.3rem "Bahnschrift",
-    "Segoe UI",
-    sans-serif;
+.listing-card-title h2 {
+  font-size: 1.65rem;
+  line-height: 1.05;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
 }
-.market-trust {
-  margin-top: 2.5rem;
-  padding: 1.5rem 2rem;
-  background: var(--surface-2);
-  border-radius: var(--radius);
+.listing-card-title a {
+  color: var(--text);
 }
-.market-trust p {
-  margin: 0.4rem 0 0;
+.listing-card-title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.listing-flag {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+.listing-price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+}
+.listing-fiat {
+  color: var(--text-subtle);
+}
+.shop-pager {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 48px;
+}
+.shop-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 96px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+.shop-notes h3 {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+}
+.shop-notes p {
   color: var(--text-muted);
-  max-width: 55rem;
+  margin: 0;
+  max-width: 30ch;
+}
+.market-eyebrow {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.8rem;
 }
 .market-two {
   display: grid;
@@ -217,10 +185,8 @@
   align-items: start;
 }
 .listing-gallery {
-  border-radius: var(--radius);
   overflow: hidden;
-  border: 1px solid var(--border);
-  aspect-ratio: 4/3;
+  aspect-ratio: 4/5;
   margin-bottom: 1rem;
   background: var(--surface-2);
 }
@@ -230,11 +196,9 @@
   object-fit: contain;
 }
 .listing-detail-price {
-  font:
-    650 2.3rem "Bahnschrift",
-    "Segoe UI",
-    sans-serif;
-  color: var(--primary);
+  font-family: var(--mono);
+  font-size: 1.4rem;
+  color: var(--text);
 }
 .gallery-thumbs,
 .image-edit-grid {
@@ -246,8 +210,8 @@
 .gallery-thumbs button {
   padding: 0;
   background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 0;
   overflow: hidden;
   cursor: pointer;
 }
@@ -257,10 +221,9 @@
 .gallery-thumbs img,
 .image-edit-grid img {
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 4/5;
   object-fit: cover;
   display: block;
-  border-radius: 6px;
 }
 .image-edit-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -281,7 +244,6 @@
   background: var(--surface-2);
   border: 1px solid var(--border);
   padding: 0.8rem 1rem;
-  border-radius: 12px;
   max-width: 90%;
   align-self: flex-start;
 }
@@ -300,78 +262,53 @@ fieldset {
 }
 @media (max-width: 1000px) {
   .listing-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .header-inner {
-    flex-wrap: wrap;
-  }
-  .nav {
-    gap: 0.75rem;
+  .shop-filter-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 700px) {
-  .market-intro,
   .listing-detail-grid {
     grid-template-columns: 1fr;
     gap: 1.5rem;
   }
-  .market-start {
-    justify-self: start;
-    padding: 1rem 1.3rem;
+  .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 12px;
   }
-  .market-filterbar,
+  .listing-card-title {
+    display: block;
+  }
+  .listing-card-title h2 {
+    font-size: 1.3rem;
+  }
+  .listing-price {
+    font-size: 0.78rem;
+  }
+  .shop-tabs button {
+    padding: 4px 10px;
+  }
+  .shop-filter-row,
   .market-two {
     grid-template-columns: 1fr 1fr;
   }
-  .market-results-heading {
-    display: block;
+  .shop-search {
+    grid-column: 1 / -1;
   }
-  .listing-grid {
-    gap: 0.8rem;
-  }
-  .listing-card-body {
-    padding: 0.85rem;
-  }
-  .listing-card-bottom {
-    flex-direction: column;
-  }
-  .market-intro h1 {
-    font-size: 2.8rem;
-  }
-  .listing-type {
-    left: 0.5rem;
-    bottom: 0.5rem;
-    font-size: 0.65rem;
-  }
-  .listing-card-body h2 {
-    font-size: 1rem;
+  .shop-notes {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 64px;
   }
 }
 @media (max-width: 430px) {
-  .market-filterbar,
   .market-two {
     grid-template-columns: 1fr;
   }
-  .market-search {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .listing-grid {
-    grid-template-columns: 1fr;
-  }
-  .category-strip {
-    gap: 0.4rem;
-  }
-  .category-strip button {
-    font-size: 0.8rem;
-    padding: 0.5rem 0.75rem;
-  }
-  .market-intro h1 {
-    font-size: 2.45rem;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .listing-card {
+  .listing-photo img {
     transition: none;
   }
 }

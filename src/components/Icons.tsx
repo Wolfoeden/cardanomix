@@ -121,25 +121,9 @@ export const AlertIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Logo: stilisiertes Cardano-Netz aus Punkten in einem Ring. */
-export function Logo({ size = 30 }: { size?: number }) {
-  const dots = Array.from({ length: 6 }, (_, i) => {
-    const angle = (Math.PI / 3) * i - Math.PI / 2;
-    return { x: 16 + Math.cos(angle) * 9, y: 16 + Math.sin(angle) * 9 };
-  });
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="cmx-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5b8cff" />
-          <stop offset="1" stopColor="#1f4fd6" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#cmx-logo)" />
-      {dots.map((dot, i) => (
-        <circle key={i} cx={dot.x} cy={dot.y} r={i % 2 === 0 ? 2.4 : 1.6} fill="#fff" opacity={i % 2 === 0 ? 1 : 0.75} />
-      ))}
-      <circle cx="16" cy="16" r="3.2" fill="#fff" />
-    </svg>
-  );
-}
+/** Logo von X (ehemals Twitter), nur als Link zum eigenen Profil. */
+export const XIcon = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
