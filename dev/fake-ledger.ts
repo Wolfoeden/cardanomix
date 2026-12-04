@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import * as CSL from "@emurgo/cardano-serialization-lib-nodejs";
 import type { CardanoNetwork } from "../shared/types";
-import { DEFAULT_PROTOCOL_PARAMS } from "../server/escrow/chain";
-import { slotAt } from "../server/escrow/script";
+import { DEFAULT_PROTOCOL_PARAMS } from "../server/cardano/chain";
+import { slotAt } from "../server/cardano/slots";
 import { tokenValue, valueAssets } from "../server/cardano/assets";
 
 interface LedgerUtxo {

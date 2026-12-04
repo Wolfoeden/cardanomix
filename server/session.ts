@@ -8,19 +8,25 @@ interface SessionPayload {
   u: string;
   /** Ablauf als Unix-Zeit in Sekunden */
   e: number;
+  /** Sitzungs-ID, damit ein Logout die Sitzung serverseitig widerruft. */
+  s: string;
 }
 
 function sign(data: string, secret: string): string {
   return createHmac("sha256", secret).update(data).digest("base64url");
 }
 
-export function createSessionToken(userId: string, secret: string, nowMs = Date.now()): string {
-  const payload: SessionPayload = { u: userId, e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS };
+export function createSessionToken(userId: string, sessionId: string, secret: string, nowMs = Date.now()): string {
+  const payload: SessionPayload = { u: userId, s: sessionId, e: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS };
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${data}.${sign(data, secret)}`;
 }
 
-export function readSessionToken(token: string, secret: string, nowMs = Date.now()): string | null {
+export function readSessionToken(
+  token: string,
+  secret: string,
+  nowMs = Date.now(),
+): { userId: string; sessionId: string } | null {
   const [data, signature, extra] = token.split(".");
   if (!data || !signature || extra !== undefined) return null;
   const expected = Buffer.from(sign(data, secret));
@@ -28,9 +34,9 @@ export function readSessionToken(token: string, secret: string, nowMs = Date.now
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
     const payload = JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as Partial<SessionPayload>;
-    if (typeof payload.u !== "string" || typeof payload.e !== "number") return null;
+    if (typeof payload.u !== "string" || typeof payload.e !== "number" || typeof payload.s !== "string") return null;
     if (payload.e * 1000 < nowMs) return null;
-    return payload.u;
+    return { userId: payload.u, sessionId: payload.s };
   } catch {
     return null;
   }
@@ -49,10 +55,17 @@ export function parseCookies(header: string | null): Record<string, string> {
   return cookies;
 }
 
-export function sessionCookie(token: string): string {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
+export function sessionCookie(token: string, secure: boolean): string {
+  const flag = secure ? "; Secure" : "";
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}${flag}`;
 }
 
-export function clearedSessionCookie(): string {
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function clearedSessionCookie(secure: boolean): string {
+  const flag = secure ? "; Secure" : "";
+  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${flag}`;
+}
+
+export function requestIsSecure(request: Request): boolean {
+  if (new URL(request.url).protocol === "https:") return true;
+  return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
 }

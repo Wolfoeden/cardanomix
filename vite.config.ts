@@ -5,6 +5,6 @@ import { devApiPlugin } from "./dev/vite-api-plugin.ts";
 export default defineConfig({
   plugins: [react(), devApiPlugin()],
   build: {
-    outDir: "dist",
+    outDir: "dist/client",
   },
 });

@@ -1,18 +1,6 @@
-import type { Fiat, OfferSide, OfferStatus, PaymentMethod } from "../shared/constants";
-import type {
-  ConfigResponse,
-  DepositPreview,
-  DisputeSummary,
-  MarketStats,
-  Me,
-  Offer,
-  PayoutPreview,
-  PricesResponse,
-  ReleaseResponse,
-  TradeDetailResponse,
-  TradeSummary,
-  UserProfileResponse,
-} from "../shared/types";
+import type { ConfigResponse, Me, PricesResponse } from "../shared/types";
+import type { PaymentPreview, Product, QuoteLine, ShippingAddress, ShippingRate, ShopOrder } from "../shared/shop";
+import type { PaymentAssetId } from "../shared/payment-assets";
 
 export class ApiError extends Error {
   constructor(
@@ -24,15 +12,19 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, headers?: HeadersInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      method,
-      credentials: "same-origin",
-      headers: body === undefined ? { accept: "application/json" } : { accept: "application/json", "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const init: RequestInit = { method, credentials: "same-origin", headers: { accept: "application/json", ...headers } };
+    if (body instanceof Uint8Array) {
+      const copy = new Uint8Array(body.byteLength);
+      copy.set(body);
+      init.body = copy;
+    } else if (body !== undefined) {
+      (init.headers as Record<string, string>)["content-type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+    response = await fetch(path, init);
   } catch {
     throw new ApiError(0, "network", "Keine Verbindung zum Server. Bitte Internetverbindung prüfen.");
   }
@@ -50,84 +42,48 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return data as T;
 }
 
-export interface CreateOfferInput {
-  side: OfferSide;
-  fiat: Fiat;
-  priceType: "fixed" | "margin";
-  fixedPrice?: string;
-  marginPercent?: number;
-  amountAda: string;
-  minFiat: string;
-  maxFiat: string;
-  paymentMethods: PaymentMethod[];
-  terms: string;
-  paymentWindowMin: number;
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Unbekannter Fehler.";
 }
 
-export interface MarketQuery {
-  side: OfferSide;
-  fiat?: Fiat | "";
-  method?: PaymentMethod | "";
-  amount?: string;
+export interface CheckoutBody {
+  paymentAsset: PaymentAssetId;
+  items: { variantId: string; qty: number }[];
+  shipping: ShippingAddress;
 }
 
 export const api = {
   config: () => request<ConfigResponse>("GET", "/api/config"),
   prices: () => request<PricesResponse>("GET", "/api/prices"),
-  stats: () => request<MarketStats>("GET", "/api/stats"),
-  market: (query: MarketQuery) => {
-    const params = new URLSearchParams();
-    params.set("side", query.side);
-    if (query.fiat) params.set("fiat", query.fiat);
-    if (query.method) params.set("method", query.method);
-    if (query.amount) params.set("amount", query.amount);
-    return request<{ offers: Offer[] }>("GET", `/api/offers?${params}`);
-  },
-  offer: (id: string) => request<{ offer: Offer }>("GET", `/api/offers/${encodeURIComponent(id)}`),
-  createOffer: (input: CreateOfferInput) => request<{ offer: Offer }>("POST", "/api/offers", input),
-  setOfferStatus: (id: string, status: OfferStatus) => request<{ ok: true }>("PATCH", `/api/offers/${id}`, { status }),
-  startTrade: (offerId: string, input: { amountType: "fiat" | "ada"; amount: string; paymentMethod: PaymentMethod }) =>
-    request<{ tradeId: string }>("POST", `/api/offers/${offerId}/trades`, input),
-
+  health: () => request<{ ok: boolean; database: boolean; login: boolean; shopAddress: boolean }>("GET", "/api/health"),
+  products: (collection?: string) =>
+    request<{ products: Product[] }>("GET", `/api/products${collection ? `?collection=${collection}` : ""}`),
+  product: (slug: string) => request<{ product: Product }>("GET", `/api/products/${slug}`),
+  shipping: () => request<{ rates: ShippingRate[] }>("GET", "/api/shipping"),
+  quotes: (eurCents: number) => request<{ quotes: QuoteLine[] }>("GET", `/api/quotes?eurCents=${eurCents}`),
   challenge: () => request<{ nonce: string; message: string }>("GET", "/api/auth/challenge"),
-  login: (input: { nonce: string; signature: string; key: string; receiveAddress?: string }) =>
-    request<{ user: Me }>("POST", "/api/auth/login", input),
-  logout: () => request<{ ok: true }>("POST", "/api/auth/logout", {}),
-  me: () => request<{ user: Me | null }>("GET", "/api/me"),
-  updateMe: (displayName: string) => request<{ user: Me }>("PATCH", "/api/me", { displayName }),
-  myTrades: () => request<{ trades: TradeSummary[] }>("GET", "/api/me/trades"),
-  myOffers: () => request<{ offers: Offer[] }>("GET", "/api/me/offers"),
-  user: (id: string) => request<UserProfileResponse>("GET", `/api/users/${encodeURIComponent(id)}`),
-
-  trade: (id: string, after = 0) =>
-    request<TradeDetailResponse>("GET", `/api/trades/${encodeURIComponent(id)}${after ? `?after=${after}` : ""}`),
-  markPaid: (id: string) => request<{ ok: true }>("POST", `/api/trades/${id}/paid`, {}),
-  cancel: (id: string) => request<{ ok: true }>("POST", `/api/trades/${id}/cancel`, {}),
-  confirm: (id: string) => request<{ ok: true }>("POST", `/api/trades/${id}/confirm`, {}),
-  release: (id: string, txHash: string) => request<ReleaseResponse>("POST", `/api/trades/${id}/release`, { txHash }),
-  dispute: (id: string, reason: string) => request<{ ok: true }>("POST", `/api/trades/${id}/dispute`, { reason }),
-  sendMessage: (id: string, body: string) => request<{ ok: true }>("POST", `/api/trades/${id}/messages`, { body }),
-  rate: (id: string, positive: boolean, comment: string) =>
-    request<{ ok: true }>("POST", `/api/trades/${id}/rating`, { positive, comment }),
-
-  checkEscrow: (id: string) => request<TradeDetailResponse>("POST", `/api/trades/${id}/escrow/check`, {}),
-  depositTx: (id: string, utxos: string[], changeAddress: string) =>
-    request<DepositPreview>("POST", `/api/trades/${id}/escrow/deposit-tx`, { utxos, changeAddress }),
-  submitDeposit: (id: string, tx: string, witnessSet: string) =>
-    request<{ txHash: string }>("POST", `/api/trades/${id}/escrow/deposit`, { tx, witnessSet }),
-  payoutTx: (id: string, kind: "release" | "refund") => request<PayoutPreview>("POST", `/api/trades/${id}/escrow/payout-tx`, { kind }),
-  submitPayout: (id: string, witnessSet: string) =>
-    request<{ txHash: string }>("POST", `/api/trades/${id}/escrow/payout`, { witnessSet }),
-
-  disputes: () => request<{ disputes: DisputeSummary[] }>("GET", "/api/admin/disputes"),
-  resolve: (
-    id: string,
-    input: { outcome: "completed" | "cancelled"; fault: "buyer" | "seller" | "none"; note: string; banFaultUser: boolean },
-  ) => request<{ ok: true }>("POST", `/api/admin/trades/${id}/resolve`, input),
+  login: (body: { nonce: string; signature: string; key: string; receiveAddress?: string }) =>
+    request<{ user: Me }>("POST", "/api/auth/login", body),
+  logout: () => request<{ ok: boolean }>("POST", "/api/auth/logout", {}),
+  me: () => request<{ user: Me }>("GET", "/api/me"),
+  checkout: (body: CheckoutBody) => request<{ order: ShopOrder }>("POST", "/api/checkout", body),
+  orders: () => request<{ orders: ShopOrder[] }>("GET", "/api/orders"),
+  order: (id: string) => request<{ order: ShopOrder }>("GET", `/api/orders/${id}`),
+  cancelOrder: (id: string) => request<{ order: ShopOrder }>("POST", `/api/orders/${id}/cancel`, {}),
+  paymentTx: (id: string, body: { utxos: string[]; changeAddress: string }) =>
+    request<PaymentPreview>("POST", `/api/orders/${id}/payment-tx`, body),
+  submitPayment: (id: string, body: { txHash: string; witnessSet: string }) =>
+    request<{ txHash: string }>("POST", `/api/orders/${id}/payment`, body),
+  checkOrder: (id: string) => request<{ order: ShopOrder }>("POST", `/api/orders/${id}/check`, {}),
+  adminProducts: () => request<{ products: Product[] }>("GET", "/api/admin/products"),
+  createProduct: (body: unknown) => request<{ product: Product }>("POST", "/api/admin/products", body),
+  updateProduct: (id: string, body: unknown) => request<{ product: Product }>("PUT", `/api/admin/products/${id}`, body),
+  addVariant: (id: string, body: unknown) => request<{ product: Product }>("POST", `/api/admin/products/${id}/variants`, body),
+  updateVariant: (id: string, body: unknown) => request<{ product: Product }>("PATCH", `/api/admin/variants/${id}`, body),
+  uploadImage: (id: string, bytes: Uint8Array, type: string) =>
+    request<{ product: Product }>("POST", `/api/admin/products/${id}/images`, bytes, { "content-type": type }),
+  adminOrders: () => request<{ orders: ShopOrder[] }>("GET", "/api/admin/orders"),
+  updateOrder: (id: string, body: { status?: string; trackingUrl?: string | null; trackingCarrier?: string | null }) =>
+    request<{ order: ShopOrder }>("PATCH", `/api/admin/orders/${id}`, body),
+  saveShipping: (body: ShippingRate) => request<{ rates: ShippingRate[] }>("PUT", "/api/admin/shipping", body),
 };
-
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  if (error instanceof Error) return error.message;
-  return "Unbekannter Fehler.";
-}

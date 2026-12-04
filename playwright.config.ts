@@ -29,11 +29,14 @@ export default defineConfig({
       CMX_FAKE_CHAIN: "1",
       CMX_FAKE_STORAGE: "1",
       ADMIN_STAKE_ADDRESSES: createTestWallet("e2e-admin").rewardAddress,
-      SHOP_SELLER_STAKE_ADDRESSES: createTestWallet("market-e2e-seller").rewardAddress,
-      // Test-Token als NIGHT; Kurs kommt aus den festen Testkursen (0,065 USD).
+      SHOP_RECEIVE_ADDRESS: createTestWallet("e2e-shop").baseAddress,
+      PUBLIC_ORIGIN: `http://localhost:${PORT}`,
+      PAYMENT_ALLOW_UNVERIFIED: "1",
+      PAYMENT_NIGHT_ENABLED: "1",
       PAYMENT_NIGHT_UNIT: E2E_NIGHT_UNIT,
       PAYMENT_NIGHT_DECIMALS: "6",
       PAYMENT_NIGHT_PRICE: "coingecko:midnight-test",
+      PAYMENT_USDR_ENABLED: "0",
     },
   },
 });

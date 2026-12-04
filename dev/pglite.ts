@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import type { Db } from "../server/db";
 
-const MIGRATIONS_DIR = join(import.meta.dirname, "..", "supabase", "migrations");
+const MIGRATIONS_DIR = join(import.meta.dirname, "..", "migrations");
 
-/** Wendet die Supabase-Migrationen lokal in derselben Reihenfolge an. */
+/** Applies SQL migrations from /migrations in filename order. */
 export async function runMigrations(pg: PGlite): Promise<void> {
   await pg.exec("create table if not exists _dev_migrations (name text primary key, applied_at timestamptz default now())");
   const { rows } = await pg.query<{ name: string }>("select name from _dev_migrations");
@@ -22,7 +22,6 @@ export async function runMigrations(pg: PGlite): Promise<void> {
       await tx.query("insert into _dev_migrations (name) values ($1)", [name]);
     });
   }
-  await pg.exec("set search_path to cardanomix, public");
 }
 
 export function dbFromPglite(pg: PGlite): Db {
@@ -32,7 +31,7 @@ export function dbFromPglite(pg: PGlite): Db {
   };
 }
 
-/** PGlite-Datenbank im Speicher (`dataDir` leer) oder im Dateisystem. */
+/** In-memory PGlite when `dataDir` is omitted, otherwise a directory. */
 export async function createPgliteDb(dataDir?: string): Promise<{ db: Db; pg: PGlite }> {
   const pg = await PGlite.create(dataDir);
   await runMigrations(pg);

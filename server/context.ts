@@ -1,11 +1,13 @@
 import type { AppConfig } from "./config";
 import type { Db } from "./db";
+import type { ImageStore } from "./images";
 import type { PriceSource } from "./prices";
 
 export interface AppContext {
   db: Db;
   config: AppConfig;
   prices: PriceSource;
+  images: ImageStore;
   fetch: typeof fetch;
   now: () => Date;
 }

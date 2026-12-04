@@ -21,7 +21,6 @@
     "server",
     "shared",
     "dev",
-    "netlify",
     "tests",
     "scripts",
     "vite.config.ts",

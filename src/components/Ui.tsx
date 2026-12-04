@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
-import { TRADE_STATUS_LABEL, type TradeStatus } from "../../shared/constants";
-import type { PublicUser, TradeParty } from "../../shared/types";
 import { errorMessage } from "../api";
 import { CheckIcon, CloseIcon, CopyIcon } from "./Icons";
 
@@ -82,12 +79,8 @@ export function CopyButton({ value, label = "Kopieren" }: { value: string; label
   );
 }
 
-export function StatusBadge({ status }: { status: TradeStatus }) {
-  return <span className={`status status-${status}`}>{TRADE_STATUS_LABEL[status]}</span>;
-}
-
 function initials(name: string): string {
-  return name.replace(/^Trader-/, "").slice(0, 2).toUpperCase();
+  return name.replace(/^Kunde-/, "").slice(0, 2).toUpperCase();
 }
 
 function hue(id: string): number {
@@ -96,7 +89,7 @@ function hue(id: string): number {
   return hash;
 }
 
-export function Avatar({ user, size = 36 }: { user: Pick<TradeParty, "id" | "displayName">; size?: number }) {
+export function Avatar({ user, size = 36 }: { user: { id: string; displayName: string }; size?: number }) {
   return (
     <span
       className="avatar"
@@ -105,31 +98,6 @@ export function Avatar({ user, size = 36 }: { user: Pick<TradeParty, "id" | "dis
     >
       {initials(user.displayName)}
     </span>
-  );
-}
-
-export function TraderLine({ user, link = true }: { user: PublicUser; link?: boolean }) {
-  const { stats } = user;
-  const rated = stats.positiveRatings + stats.negativeRatings;
-  return (
-    <div className="trader">
-      <Avatar user={user} />
-      <div className="trader-text">
-        {link ? (
-          <Link to={`/nutzer/${user.id}`} className="trader-name">
-            {user.displayName}
-          </Link>
-        ) : (
-          <span className="trader-name">{user.displayName}</span>
-        )}
-        <span className="trader-stats">
-          {stats.completedTrades} {stats.completedTrades === 1 ? "Trade" : "Trades"}
-          {stats.completionRate != null && <> · {Math.round(stats.completionRate * 100)} % abgeschlossen</>}
-          {rated > 0 && <> · {Math.round((stats.positiveRatings / rated) * 100)} % positiv</>}
-          {stats.completedTrades === 0 && <> · neu</>}
-        </span>
-      </div>
-    </div>
   );
 }
 

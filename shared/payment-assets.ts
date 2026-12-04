@@ -1,6 +1,6 @@
 /**
- * Zahlungsmittel im Shop. Preise werden in ADA festgelegt; bei NIGHT oder USDR rechnet der Server
- * beim Bestellen einmal zum aktuellen Kurs um und friert die Token-Menge für die Bestellung ein.
+ * Zahlungsmittel im Shop. Preise stehen in EUR. Beim Bestellen rechnet der Server den Betrag
+ * einmal in ADA, NIGHT oder USDR um und friert Menge und Asset-ID in der Bestellung ein.
  */
 export const PAYMENT_ASSET_IDS = ["ada", "night", "usdr"] as const;
 export type PaymentAssetId = (typeof PAYMENT_ASSET_IDS)[number];
