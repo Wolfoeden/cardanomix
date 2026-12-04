@@ -109,6 +109,7 @@ export async function listQuotes(ctx: AppContext, eurCents: number): Promise<Quo
         amount: quote.amount.toString(),
         decimals: quote.decimals,
         ticker: asset.ticker,
+        name: asset.name,
         rate: quote.rate,
         unavailable: null,
       });
@@ -118,6 +119,7 @@ export async function listQuotes(ctx: AppContext, eurCents: number): Promise<Quo
         amount: null,
         decimals: asset.decimals,
         ticker: asset.ticker,
+        name: asset.name,
         rate: null,
         unavailable: error instanceof Error ? error.message : "Kurs nicht verfügbar.",
       });

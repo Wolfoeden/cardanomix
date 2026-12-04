@@ -6,7 +6,7 @@ import { readConfig } from "../../server/config";
 import { valueAssets } from "../../server/cardano/assets";
 import { eurCentsToLovelace, eurCentsToToken, eurCentsToUsdPeg } from "../../server/shop/quotes";
 import { assertExactShopPayment } from "../../server/shop/payments";
-import { VERIFIED_NIGHT, USDR_REGISTRY_CANDIDATE } from "../../shared/verified-assets";
+import { VERIFIED_NIGHT, VERIFIED_USDR } from "../../shared/verified-assets";
 import type { TokenPaymentConfig } from "../../server/config";
 import { tokenValue } from "../../server/cardano/assets";
 
@@ -49,33 +49,33 @@ describe("EUR quotes", () => {
 });
 
 describe("Payment asset configuration", () => {
-  it("enables the verified NIGHT unit and leaves USDR off", () => {
+  it("enables the verified NIGHT and RealFi USDr units", () => {
     const config = readConfig(() => undefined);
-    expect(config.paymentTokens.map((token) => token.unit)).toEqual([VERIFIED_NIGHT.unit]);
+    expect(config.paymentTokens.map((token) => token.unit)).toEqual([VERIFIED_NIGHT.unit, VERIFIED_USDR.unit]);
     expect(config.paymentTokens[0]).toMatchObject({ id: "night", decimals: 6, priceSource: { kind: "coingecko", id: "midnight-3" } });
+    expect(config.paymentTokens[1]).toMatchObject({
+      id: "usdr",
+      ticker: "USDr",
+      name: "USDr (RealFi)",
+      decimals: 6,
+      priceSource: { kind: "usd" },
+    });
   });
 
   it("refuses a NIGHT unit that is not the registry asset", () => {
     const config = readConfig((name) => (name === "PAYMENT_NIGHT_UNIT" ? NIGHT_UNIT : undefined));
-    expect(config.paymentTokens).toEqual([]);
+    expect(config.paymentTokens.map((token) => token.id)).toEqual(["usdr"]);
   });
 
-  it("enables the registry USDR candidate only when asked, and never a lookalike", () => {
-    const enabled = readConfig((name) => {
-      if (name === "PAYMENT_USDR_ENABLED") return "1";
-      if (name === "PAYMENT_NIGHT_ENABLED") return "0";
-      return undefined;
-    });
-    expect(enabled.paymentTokens).toEqual([
-      expect.objectContaining({ id: "usdr", unit: USDR_REGISTRY_CANDIDATE.unit, decimals: 6, priceSource: { kind: "usd" } }),
-    ]);
+  it("rejects a USDr unit that is not the RealFi asset", () => {
     const wrong = readConfig((name) => {
-      if (name === "PAYMENT_USDR_ENABLED") return "1";
       if (name === "PAYMENT_USDR_UNIT") return USDR_UNIT;
       if (name === "PAYMENT_NIGHT_ENABLED") return "0";
       return undefined;
     });
     expect(wrong.paymentTokens).toEqual([]);
+    const off = readConfig((name) => (name === "PAYMENT_USDR_ENABLED" ? "0" : name === "PAYMENT_NIGHT_ENABLED" ? "0" : undefined));
+    expect(off.paymentTokens).toEqual([]);
   });
 
   it("reads imprint from the environment and does not embed a street address", () => {

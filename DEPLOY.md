@@ -43,7 +43,7 @@ Edit `.env`:
 - `DATABASE_URL=postgres://cardanomix:<password>@postgres:5432/cardanomix` — use a long password and set the same password in the compose override below.
 - `SEED_DEMO=0` so the public catalog does not start with the example hoodie.
 - `IMPRINT_NAME`, `IMPRINT_STREET`, `IMPRINT_POSTAL_CODE`, `IMPRINT_CITY`, `IMPRINT_EMAIL` and, if you have them, phone and register line.
-- Leave `PAYMENT_USDR_ENABLED=0` until you have checked the policy id in the README.
+- Leave the USDr values as they are unless you have verified a new policy. The default is RealFi’s USDr.
 - Leave `PLAUSIBLE_DOMAIN` empty unless you want the analytics script.
 
 Create `/opt/cardanomix/docker-compose.override.yml` so the database password is not the local default and Caddy serves the real hostname:
@@ -107,4 +107,4 @@ The entrypoint applies new files in `migrations/` before it listens. It does not
 - No Supabase project and no Netlify site.
 - No DNS edits. Point the domain yourself.
 - No mainnet transaction from this repository. Tests use a fake ledger or, if you run them, preprod only.
-- USDR stays disabled until you set the verified unit yourself.
+- USDr is RealFi’s asset (name hex `55534472`). Any other unit is ignored.

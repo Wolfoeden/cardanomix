@@ -141,6 +141,7 @@ export interface QuoteLine {
   amount: string | null;
   decimals: number;
   ticker: string;
+  name: string;
   rate: string | null;
   unavailable: string | null;
 }

@@ -78,7 +78,7 @@ export function CheckoutPage() {
             <label key={quote.asset} className="pay-option">
               <input type="radio" name="asset" checked={asset === quote.asset} disabled={!quote.amount} onChange={() => setAsset(quote.asset)} />
               <span>
-                {quote.ticker}
+                {quote.name}
                 {quote.amount ? ` · ${formatAssetAmount(quote.amount, quote)}` : ` · ${quote.unavailable ?? "nicht verfügbar"}`}
               </span>
             </label>

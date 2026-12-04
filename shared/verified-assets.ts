@@ -12,16 +12,14 @@
  * Also listed by adastat and cardanoscan under that policy. CoinGecko id midnight-3
  * uses the same Cardano subject.
  *
- * USDR — not enabled by default. Two different registry entries use a similar name:
- * - Ticker USDR, Reed (https://reed.finance), subject
- *   d464646b32c99f59061c2cb116fddee29d9af34f16fffce9cdccd89455534452,
- *   asset name 55534452, decimals 6. Registry file mappings/d464646b32c99f59061c2cb116fddee29d9af34f16fffce9cdccd89455534452.json.
- *   Adastat showed a very small supply (about 1,010) and a handful of holders.
- * - Ticker USDRF / name USDrf, RealFi, subject
- *   7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472
- *   (asset name hex 55534472 is "USDr", not "USDR").
- * The shop does not guess which one the owner sells against. Set PAYMENT_USDR_*
- * only after checking the policy in the registry and on an explorer.
+ * USDr — RealFi stablecoin. The on-chain asset name hex 55534472 is "USDr".
+ * The registry metadata calls the same subject USDrf / USDRF. Reed's token,
+ * asset name hex 55534452 ("USDR"), is a different policy and is not accepted.
+ * Policy 7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae
+ * Subject 7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472
+ * Decimals 6.
+ * Registry: https://github.com/cardano-foundation/cardano-token-registry/blob/master/mappings/7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472.json
+ * Cardanoscan: https://cardanoscan.io/token/7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472
  */
 
 export const VERIFIED_NIGHT = {
@@ -32,11 +30,10 @@ export const VERIFIED_NIGHT = {
   coingeckoId: "midnight-3",
 } as const;
 
-/** Registry candidate for ticker USDR. Present for documentation; not enabled unless configured. */
-export const USDR_REGISTRY_CANDIDATE = {
-  policyId: "d464646b32c99f59061c2cb116fddee29d9af34f16fffce9cdccd894",
-  assetNameHex: "55534452",
-  unit: "d464646b32c99f59061c2cb116fddee29d9af34f16fffce9cdccd89455534452",
+/** RealFi USDr. On-chain asset name hex 55534472 decodes to "USDr". */
+export const VERIFIED_USDR = {
+  policyId: "7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae",
+  assetNameHex: "55534472",
+  unit: "7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472",
   decimals: 6,
-  note: "Reed USDR in the Cardano token registry. Disabled until PAYMENT_USDR_ENABLED=1.",
 } as const;

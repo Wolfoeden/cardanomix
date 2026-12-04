@@ -1,6 +1,6 @@
 import type { CardanoNetwork } from "../shared/types";
 import { ASSET_UNIT_RE, TOKEN_LABELS, type PaymentAsset, type TokenAssetId } from "../shared/payment-assets";
-import { USDR_REGISTRY_CANDIDATE, VERIFIED_NIGHT } from "../shared/verified-assets";
+import { VERIFIED_NIGHT, VERIFIED_USDR } from "../shared/verified-assets";
 import type { Imprint } from "../shared/shop";
 
 /** Token als Zahlungsmittel; nur aktiv, wenn Asset-ID und Kursquelle konfiguriert sind. */
@@ -34,18 +34,17 @@ const VERIFIED: Record<TokenAssetId, { unit: string; decimals: number; defaultPr
     defaultEnabled: true,
   },
   usdr: {
-    unit: USDR_REGISTRY_CANDIDATE.unit,
-    decimals: USDR_REGISTRY_CANDIDATE.decimals,
+    unit: VERIFIED_USDR.unit,
+    decimals: VERIFIED_USDR.decimals,
     defaultPrice: "usd",
-    defaultEnabled: false,
+    defaultEnabled: true,
   },
 };
 
 /**
- * NIGHT is on by default with the registry unit. USDR stays off until
- * PAYMENT_USDR_ENABLED=1. A unit that does not match the verified registry
- * record disables that token, unless PAYMENT_ALLOW_UNVERIFIED=1 and this is
- * not production (used by tests with stand-in assets).
+ * NIGHT and USDr are on by default with their registry units. A unit that does
+ * not match the verified record disables that token, unless
+ * PAYMENT_ALLOW_UNVERIFIED=1 and this is not production (tests only).
  */
 function readPaymentTokens(getEnv: (name: string) => string | undefined): TokenPaymentConfig[] {
   const production = getEnv("NODE_ENV") === "production";

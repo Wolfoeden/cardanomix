@@ -19,7 +19,7 @@ export const ADA_ASSET: PaymentAsset = { id: "ada", ticker: "ADA", name: "Cardan
 
 export const TOKEN_LABELS: Record<TokenAssetId, { ticker: string; name: string }> = {
   night: { ticker: "NIGHT", name: "Midnight" },
-  usdr: { ticker: "USDR", name: "USDR Stablecoin" },
+  usdr: { ticker: "USDr", name: "USDr (RealFi)" },
 };
 
 /** Policy-ID (56 hex) direkt gefolgt vom Asset-Namen (0–64 hex). */
