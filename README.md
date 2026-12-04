@@ -1,56 +1,58 @@
 # CardanoMix
 
-Allgemeiner Marktplatz für Waren, digitale Produkte und Dienstleistungen. Kostenlos inserieren; Käufer zahlen Kaufpreis und Versand direkt an den Verkäufer sowie exakt 1 ADA Plattformgebühr. Der bestehende ADA/Fiat-Handel mit Native-Script-Treuhand bleibt unter /ada-handeln verfügbar.
+Shop for official Cardano merch and Midnight merch. The owner is the only seller. Buyers pay with ADA, NIGHT or USDr (RealFi) straight to the shop address. There is no card payment and no custodian.
 
-Eine Blockchain-Zahlung beweist keine Lieferung: bezahlt, versandt/erbracht und abgeschlossen sind getrennte Zustände. Rückzahlungen müssen Verkäufer separat signieren.
+Prices are in EUR. At checkout the server converts the total, including EU shipping, into the chosen asset and freezes the amount, the asset id and the rate for 15 minutes. The buyer signs a transaction the server built. After ten confirmations the order is paid. Shipping status and a tracking link are set in the admin area by a wallet listed in `ADMIN_STAKE_ADDRESSES`.
 
-## Entwicklung
+## Payments
 
-Node.js 22 oder neuer. npm ci, anschließend npm run dev. Lokale Daten liegen in .data/pglite. Nach einem Wechsel von der früheren lokalen Datenbank eine neue Datenbank verwenden.
+| Asset | Default | Identity |
+| --- | --- | --- |
+| ADA | always on | native |
+| NIGHT | on | policy `0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa`, name hex `4e49474854`, 6 decimals |
+| USDr (RealFi) | on | policy `7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae`, name hex `55534472` (`USDr`), 6 decimals |
 
-Für vollständig isolierte lokale Tests: CMX_DB=memory CMX_FAKE_PRICES=1 CMX_FAKE_CHAIN=1 CMX_FAKE_STORAGE=1 npm run dev. Diese Optionen simulieren Blockchain und Bildspeicher. Sie werden ausschließlich vom lokalen Vite-Server verwendet.
+NIGHT is the Midnight utility token. The unit and decimals come from the Cardano token registry file [mappings/0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa4e49474854.json](https://github.com/cardano-foundation/cardano-token-registry/blob/master/mappings/0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa4e49474854.json). The same subject is listed on [adastat](https://adastat.net/tokens/0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa4e49474854) and [CardanoScan](https://cardanoscan.io/tokenPolicy/0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa). The EUR quote uses CoinGecko id `midnight-3`, which publishes that Cardano subject. A different unit in the environment is ignored, so a wrong id is not accepted as NIGHT.
 
-npm run check prüft TypeScript, API-/Sicherheitstests und den Build. npm run test:e2e prüft zwei CIP-30-Testwallets, Upload, privaten Chat, exakte Transaktionsausgänge und den bestehenden Treuhandablauf. PW_CHROMIUM_PATH kann eine vorhandene Chromium-Installation auswählen.
+USDr is RealFi’s stablecoin, the asset whose on-chain name is `USDr`. Policy `7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae`, asset name hex `55534472`, 6 decimals. The registry file [mappings/7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472.json](https://github.com/cardano-foundation/cardano-token-registry/blob/master/mappings/7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472.json) describes that subject as “Stablecoin by RealFi Co.” and labels the metadata ticker USDRF. [Cardanoscan](https://cardanoscan.io/token/7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472) shows the same policy, the asset name `USDr` / `55534472`, and 6 decimals. The shop accepts only this unit. Reed’s token (asset name hex `55534452`, the string `USDR`) is a different policy and is rejected. The EUR quote treats 1 USDr as 1 USD.
 
-## Architektur
+A payment output to the shop must contain exactly the frozen asset and amount. Extra tokens are not treated as payment. The server does not hold keys and does not take a platform fee.
 
-- src/pages/Marketplace.tsx, ListingEditor.tsx, ListingDetail.tsx, Order.tsx und Messages.tsx: Marktplatz und Bestellablauf.
-- server/marketplace/: Eigentümer- und Teilnehmerprüfung, SQL-Transaktionen, Bildverarbeitung, Reservierungen, Zahlungen und Moderation.
-- shared/marketplace.ts: gemeinsame Typen, Kategorien, Status und feste Gebührenadresse.
-- supabase/migrations/: neues Schema cardanomix mit Legacy- und Marktplatztabellen, RLS, eigenem Backendnutzer und privaten Buckets.
-- netlify/functions/marketplace-maintenance.mts: Zahlungsabgleich, Reservierungen und Uploadbereinigung alle zwei Minuten.
-- scripts/: geprüfter Export/Import, lokale Migrationsprobe, echte Storage- und Preprod-Smoke-Tests.
+A chain payment does not prove delivery. Paid, shipped and completed are separate states.
 
-Alle Geschäftstabellen sind schemaqualifiziert. Der Browser erhält keinen Datenbankzugang und keinen Supabase-Serverschlüssel. Die API nutzt pg mit dem Supabase-Transaktionspooler und eigenen Berechtigungen für cardanomix. game und drip werden nicht verändert.
+Print-on-demand is a hook only. Set `pod_provider` and `pod_sku` on a product (for example `gelato`). After payment the order is marked `pod_pending`. Nothing is sent to a provider.
 
-## Produktion
+## Run locally
 
-Supabase-Projekt 300: uhxwaonnkvicfekzefbn. Netlify-Site cardanomix-p2p: 5f438ba3-8763-4bd6-b502-144ec5c4329b. Konfiguration ausschließlich für Production; bestehende SESSION_SECRET und ESCROW_ARBITER_SECRET erhalten.
+Node.js 22 or newer.
 
-| Variable                | Zweck                                                                             |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| CARDANOMIX_DATABASE_URL | Transaktionspooler, Port 6543, Nutzer cardanomix_backend.uhxwaonnkvicfekzefbn     |
-| CARDANOMIX_DATABASE_CA  | Supabase-CA als PEM; Zertifikat und Hostname werden geprüft                       |
-| CARDANOMIX_ENVIRONMENT  | production; Produktionsdatenbank ist anderen Deployment-Kontexten gesperrt        |
-| SUPABASE_URL            | https://uhxwaonnkvicfekzefbn.supabase.co                                          |
-| SUPABASE_SECRET_KEY     | Serverschlüssel ausschließlich für Backend/Storage                                |
-| PLATFORM_FEE_ADDRESS    | Gebührenadresse aus shared/marketplace.ts; auf Preprod eine Testadresse verwenden |
-| SESSION_SECRET          | Unverändertes Sitzungssignaturgeheimnis                                           |
-| ESCROW_ARBITER_SECRET   | Unverändertes Geheimnis zur Ableitung bestehender Treuhandschlüssel               |
-| CARDANO_NETWORK         | mainnet oder preprod                                                              |
-| ADMIN_STAKE_ADDRESSES   | Moderator-Wallets                                                                 |
+```bash
+npm ci
+npm run dev
+```
 
-Vorschauen erhalten keine Produktionsschlüssel. Vollständige Vorschautests erfolgen lokal mit Testdaten und Preprod. Unkonfigurierte Cloud-Vorschauen geben für Datenbankoperationen einen Fehler zurück.
+The dev server uses PGlite under `.data/pglite`. For a throwaway database and fake prices and chain:
 
-Private Buckets: cardanomix-uploads und cardanomix-images. Maximal zehn Bilder pro Angebot, je 5 MiB; JPEG, PNG und WebP. Nur tatsächlich decodierbare, verkleinerte WebP-Bilder ohne EXIF werden ausgeliefert. Bild-URLs gelten fünf Minuten. Originale und verworfene Uploads werden nach 24 Stunden bereinigt.
+```bash
+CMX_DB=memory CMX_FAKE_PRICES=1 CMX_FAKE_CHAIN=1 npm run dev
+```
 
-## Produktionswechsel
+`npm run check` runs the TypeScript check, the unit tests and the production build.
 
-1. Änderungen und echten Preprod-Smoke-Test prüfen. Preprod verwendet eine eigene lokale Datenbank und mindestens 30 Test-ADA; keine Mainnet-ADA. PREPROD_WALLETS_FILE muss außerhalb des Repositorys liegen. node scripts/preprod-smoke.mjs --prepare erzeugt Testadressen; anschließend node scripts/preprod-smoke.mjs. Die Testdatenbank hält vorbereitete und eingereichte Zahlungen für Wiederaufnahme fest.
-2. Quelle zunächst mit SOURCE_DATABASE_URL und node scripts/migrate-to-supabase.mjs snapshot PRIVATE_FILE sichern. node scripts/rehearse-migration.mjs PRIVATE_FILE vergleicht lokal sämtliche Zeilen einschließlich IDs und Treuhandfeldern.
-3. Schreibzugriffe kurz über eine Wartungsveröffentlichung sperren und alte geplante Functions währenddessen deaktivieren. Erst danach einen neuen, maßgeblichen Snapshot erstellen.
-4. Leeres Ziel mit CARDANOMIX_DATABASE_URL und CARDANOMIX_DATABASE_CA_FILE konfigurieren. node scripts/migrate-to-supabase.mjs import PRIVATE_FILE importiert atomar mit unveränderten IDs, setzt die Nachrichtensequenz fort und vergleicht vollständige Zeilenprüfsummen. Es überschreibt keine bereits belegten Zieltabellen. verify wiederholt die Prüfung ohne Schreiben.
-5. Geprüften Git-Commit auf Netlify unter Linux bauen. Native sharp- und Cardano-Abhängigkeiten dürfen nicht aus einem Windows-Installationsverzeichnis nach Linux kopiert werden.
-6. /api/health, /api/listings, /ada-handeln sowie alte /angebot/ und /handel/-Links prüfen. Deployment-ID und Commit festhalten. Bestehende Treuhandadressen und Scripts müssen vor/nach Import identisch sein.
+The whole stack against Postgres:
 
-Rollback vor Wiederaufnahme von Schreibzugriffen: vorheriges Netlify-Deployment wieder veröffentlichen. Nach neuen Schreibzugriffen ist ein Datenabgleich erforderlich; kein blindes Zurückschalten auf die alte Datenbank.
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080`. Demo products are seeded. Checkout stays disabled until `SHOP_RECEIVE_ADDRESS` is set. The compose file defaults to preprod and a local session secret. Do not use that secret on a public host.
+
+## Layout
+
+- `src/pages`: catalog, cart, checkout, order, admin.
+- `server/shop`: stock, quotes, non-custodial payments, image sanitizing.
+- `server/main.ts`: one Node server for the API, images and the built frontend.
+- `migrations`: SQL applied by `npm run migrate` or the container entrypoint.
+- `DEPLOY.md`: fresh Ubuntu VPS on IONOS.
+
+Imprint fields come from `IMPRINT_*`. They are empty until you fill them. Analytics stays off until `PLAUSIBLE_DOMAIN` is set.

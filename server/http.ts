@@ -15,6 +15,7 @@ export const unauthorized = (message = "Bitte zuerst mit der Wallet anmelden.") 
 export const forbidden = (message = "Dafür fehlen die Rechte.") => new HttpError(403, "forbidden", message);
 export const notFound = (message = "Nicht gefunden.") => new HttpError(404, "not_found", message);
 export const conflict = (message: string, code = "conflict") => new HttpError(409, code, message);
+export const tooMany = (message = "Zu viele Anfragen. Bitte kurz warten.") => new HttpError(429, "rate_limited", message);
 
 export function json(body: unknown, init: ResponseInit = {}): Response {
   const headers = new Headers(init.headers);

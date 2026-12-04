@@ -15,7 +15,12 @@ export interface PriceSource {
   get(): Promise<PricesResponse>;
   /** Wirksamer Marktpreis in Mikro-Fiat pro ADA oder null, wenn keiner vorliegt. */
   marketPriceMicro(fiat: Fiat): Promise<number | null>;
+  /** USD-Kurs eines Tokens (Mikro-USD) laut CoinGecko, höchstens fünf Minuten alt, sonst null. */
+  tokenUsdMicro(coingeckoId: string): Promise<number | null>;
 }
+
+/** Für Zahlungsangebote: Token-Kurse dürfen höchstens so alt sein. */
+const TOKEN_MAX_AGE_MS = 5 * 60_000;
 
 async function fromCoinGecko(doFetch: typeof fetch, apiKey?: string): Promise<Snapshot> {
   const url =
@@ -69,6 +74,30 @@ export function createPriceSource(options: { fetch?: typeof fetch; coingeckoKey?
   const now = options.now ?? Date.now;
   let snapshot: Snapshot | null = null;
   let pending: Promise<Snapshot | null> | null = null;
+  const tokens = new Map<string, { at: number; usdMicro: number }>();
+
+  async function loadToken(id: string): Promise<number | null> {
+    const cached = tokens.get(id);
+    if (cached && now() - cached.at < FRESH_MS) return cached.usdMicro;
+    try {
+      const response = await doFetch(
+        `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`,
+        {
+          headers: { accept: "application/json", ...(options.coingeckoKey ? { "x-cg-demo-api-key": options.coingeckoKey } : {}) },
+          signal: AbortSignal.timeout(5_000),
+        },
+      );
+      if (!response.ok) throw new Error(`CoinGecko ${response.status}`);
+      const price = ((await response.json()) as Record<string, { usd?: number }>)[id]?.usd;
+      if (typeof price !== "number" || !(price > 0)) throw new Error("CoinGecko ohne Kurs");
+      const usdMicro = Math.round(price * 1_000_000);
+      if (usdMicro < 1) throw new Error("Kurs zu klein");
+      tokens.set(id, { at: now(), usdMicro });
+      return usdMicro;
+    } catch {
+      return cached && now() - cached.at < TOKEN_MAX_AGE_MS ? cached.usdMicro : null;
+    }
+  }
 
   async function refresh(): Promise<Snapshot | null> {
     for (const load of [() => fromCoinGecko(doFetch, options.coingeckoKey), () => fromKraken(doFetch)]) {
@@ -103,5 +132,6 @@ export function createPriceSource(options: { fetch?: typeof fetch; coingeckoKey?
       const snap = await current();
       return snap?.prices[fiat]?.priceMicro ?? null;
     },
+    tokenUsdMicro: loadToken,
   };
 }

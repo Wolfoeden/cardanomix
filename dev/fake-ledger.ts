@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import * as CSL from "@emurgo/cardano-serialization-lib-nodejs";
 import type { CardanoNetwork } from "../shared/types";
-import { DEFAULT_PROTOCOL_PARAMS } from "../server/escrow/chain";
-import { slotAt } from "../server/escrow/script";
+import { DEFAULT_PROTOCOL_PARAMS } from "../server/cardano/chain";
+import { slotAt } from "../server/cardano/slots";
+import { tokenValue, valueAssets } from "../server/cardano/assets";
 
 interface LedgerUtxo {
   txHash: string;
@@ -12,6 +13,7 @@ interface LedgerUtxo {
   /** Rohausgabe für CIP-30 `getUtxos` (TransactionUnspentOutput) */
   outputHex: string;
   hasAssets: boolean;
+  assets: Map<string, bigint>;
 }
 
 export class LedgerError extends Error {}
@@ -44,6 +46,7 @@ export class FakeLedger {
         output,
       ).to_hex(),
       hasAssets: (output.amount().multiasset()?.len() ?? 0) > 0,
+      assets: valueAssets(output.amount()),
     };
     this.utxos.set(`${txHash}#${index}`, utxo);
   }
@@ -54,6 +57,18 @@ export class FakeLedger {
     this.add(txHash, 0, CSL.TransactionOutput.new(CSL.Address.from_bech32(address), CSL.Value.new(CSL.BigNum.from_str(String(lovelace)))));
     this.confirmed.set(txHash, { outputs: [{ address, lovelace }], timestamp: Math.floor(this.now().getTime() / 1000) });
     return txHash;
+  }
+
+  /** Legt eine UTxO mit ADA und einem Token an (z. B. NIGHT für Tests). */
+  fundToken(address: string, lovelace: number, unit: string, quantity: bigint): string {
+    const txHash = randomBytes(32).toString("hex");
+    this.add(txHash, 0, CSL.TransactionOutput.new(CSL.Address.from_bech32(address), tokenValue(BigInt(lovelace), unit, quantity)));
+    this.confirmed.set(txHash, { outputs: [{ address, lovelace }], timestamp: Math.floor(this.now().getTime() / 1000) });
+    return txHash;
+  }
+
+  tokenBalance(address: string, unit: string): bigint {
+    return this.utxosAt(address).reduce((sum, utxo) => sum + (utxo.assets.get(unit) ?? 0n), 0n);
   }
 
   utxosAt(address: string): LedgerUtxo[] {
@@ -96,6 +111,10 @@ export class FakeLedger {
     const inputs = body.inputs();
     let consumed = 0;
     const spent: string[] = [];
+    const assetBalance = new Map<string, bigint>();
+    const addAssets = (assets: Map<string, bigint>, sign: bigint) => {
+      for (const [unit, quantity] of assets) assetBalance.set(unit, (assetBalance.get(unit) ?? 0n) + sign * quantity);
+    };
     for (let i = 0; i < inputs.len(); i++) {
       const input = inputs.get(i);
       const key = `${input.transaction_id().to_hex()}#${input.index()}`;
@@ -111,6 +130,7 @@ export class FakeLedger {
         if (!satisfied(script, signers, validityStart)) throw new LedgerError("ScriptWitnessNotValidatingUTXOW");
       }
       consumed += utxo.lovelace;
+      addAssets(utxo.assets, 1n);
       spent.push(key);
     }
     const required = body.required_signers();
@@ -130,6 +150,7 @@ export class FakeLedger {
       );
       if (lovelace < minAda) throw new LedgerError("BabbageOutputTooSmallUTxO");
       produced += lovelace;
+      addAssets(valueAssets(output.amount()), -1n);
       recorded.push({ address: output.address().to_bech32(undefined), lovelace });
     }
     const fee = Number(body.fee().to_str());
@@ -145,6 +166,8 @@ export class FakeLedger {
     );
     if (fee < minFee) throw new LedgerError(`FeeTooSmallUTxO: ${fee} < ${minFee}`);
     if (consumed !== produced + fee) throw new LedgerError(`ValueNotConservedUTxO: ${consumed} ≠ ${produced} + ${fee}`);
+    if (body.mint()) throw new LedgerError("Minting wird im Test-Ledger nicht unterstützt");
+    for (const [unit, delta] of assetBalance) if (delta !== 0n) throw new LedgerError(`ValueNotConservedUTxO: Token ${unit} ${delta}`);
 
     for (const key of spent) this.utxos.delete(key);
     for (let i = 0; i < outputs.len(); i++) this.add(txHash, i, outputs.get(i));
@@ -169,7 +192,11 @@ export class FakeLedger {
               tx_hash: utxo.txHash,
               tx_index: utxo.index,
               value: String(utxo.lovelace),
-              asset_list: utxo.hasAssets ? [{}] : [],
+              asset_list: [...utxo.assets].map(([unit, quantity]) => ({
+                policy_id: unit.slice(0, 56),
+                asset_name: unit.slice(56),
+                quantity: quantity.toString(),
+              })),
             })),
           ),
         );

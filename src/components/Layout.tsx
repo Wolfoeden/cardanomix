@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { formatPrice } from "../../shared/money";
 import { useAuth } from "../auth";
+import { useCart } from "../cart";
 import { useConfig, usePrices } from "../hooks";
-import { Logo, MenuIcon, WalletIcon, CloseIcon } from "./Icons";
+import { social } from "../site";
+import { CloseIcon, MenuIcon, WalletIcon, XIcon } from "./Icons";
 import { Avatar } from "./Ui";
 
 function PriceChip() {
@@ -30,7 +32,6 @@ function AccountMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const location = useLocation();
-
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -40,129 +41,91 @@ function AccountMenu() {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
-
   if (!ready) return <span className="account-placeholder" />;
   if (!me) {
     return (
-      <button type="button" className="btn btn-primary" onClick={openLogin} aria-label="Wallet verbinden">
-        <WalletIcon />
-        <span>Wallet verbinden</span>
+      <button type="button" className="header-link wallet-link" onClick={openLogin} aria-label="Wallet verbinden">
+        <WalletIcon size={17} />
+        <span>Wallet</span>
       </button>
     );
   }
   return (
     <div className="account" ref={ref}>
-      <button
-        type="button"
-        className="account-button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-label={`Konto-Menü von ${me.displayName}`}
-      >
+      <button type="button" className="account-button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={`Konto von ${me.displayName}`}>
         <Avatar user={me} size={28} />
         <span className="account-name">{me.displayName}</span>
       </button>
       {open && (
         <div className="menu" role="menu">
-          <Link to="/konto" role="menuitem">
-            Meine Trades
-          </Link>
-          <Link to="/konto?tab=angebote" role="menuitem">
-            Meine Angebote
-          </Link>
-          <Link to="/konto?tab=inserate" role="menuitem">Meine Inserate</Link>
-          <Link to="/konto?tab=bestellungen" role="menuitem">Bestellungen</Link>
-          <Link to="/konto?tab=nachrichten" role="menuitem">Nachrichten</Link>
-          <Link to="/konto?tab=profil" role="menuitem">
-            Profil &amp; Wallet
-          </Link>
-          {me.isAdmin && (
-            <Link to="/admin" role="menuitem">
-              Moderation
-            </Link>
-          )}
-          <button type="button" role="menuitem" onClick={() => void logout()}>
-            Abmelden
-          </button>
+          <Link to="/konto" role="menuitem">Bestellungen</Link>
+          {me.isAdmin && <Link to="/admin" role="menuitem">Shop verwalten</Link>}
+          <button type="button" role="menuitem" onClick={() => void logout()}>Abmelden</button>
         </div>
       )}
     </div>
   );
 }
 
-export function Layout({ children }: { children: ReactNode }) {
+function Analytics() {
   const config = useConfig();
-  const [navOpen, setNavOpen] = useState(false);
-  const location = useLocation();
   useEffect(() => {
-    setNavOpen(false);
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+    const domain = config?.analytics.domain;
+    const src = config?.analytics.src;
+    if (!domain || !src) return;
+    if (document.querySelector("script[data-cmx-analytics]")) return;
+    const script = document.createElement("script");
+    script.defer = true;
+    script.dataset.domain = domain;
+    script.dataset.cmxAnalytics = "1";
+    script.src = src;
+    document.head.appendChild(script);
+  }, [config]);
+  return null;
+}
 
+export function Layout({ children }: { children: ReactNode }) {
+  const cart = useCart();
+  const [menu, setMenu] = useState(false);
+  const location = useLocation();
+  useEffect(() => setMenu(false), [location.pathname]);
   return (
-    <div className="app">
-      <a className="skip-link" href="#inhalt">
-        Zum Inhalt springen
-      </a>
-      {config?.network === "preprod" && (
-        <div className="network-banner">Testnetz (Preprod) – hier wird nur mit Test-ADA gehandelt.</div>
-      )}
+    <div className="page">
+      <Analytics />
       <header className="header">
         <div className="container header-inner">
-          <Link to="/" className="brand" aria-label="CardanoMix P2P – Startseite">
-            <Logo />
-            <span className="brand-text">
-              CardanoMix <strong>P2P</strong>
-            </span>
-            <span className="beta">Beta</span>
-          </Link>
-          <nav className={`nav ${navOpen ? "nav-open" : ""}`} aria-label="Hauptnavigation">
-            <NavLink to="/" end>
-              Marktplatz
-            </NavLink>
-            <NavLink to="/ada-handeln">ADA handeln</NavLink>
-            <NavLink to="/marktplatz/angebot/neu">Angebot erstellen</NavLink>
-            <NavLink to="/so-funktionierts">So funktioniert’s</NavLink>
+          <Link to="/" className="brand">CardanoMix</Link>
+          <nav className={menu ? "nav open" : "nav"} aria-label="Hauptnavigation">
+            <NavLink to="/cardano">Cardano</NavLink>
+            <NavLink to="/midnight">Midnight</NavLink>
+            <NavLink to="/so-funktionierts">So funktioniert's</NavLink>
           </nav>
           <div className="header-actions">
             <PriceChip />
+            <Link to="/warenkorb" className="header-link">Warenkorb{cart.count > 0 ? ` (${cart.count})` : ""}</Link>
             <AccountMenu />
-            <button
-              type="button"
-              className="icon-btn nav-toggle"
-              aria-label={navOpen ? "Menü schließen" : "Menü öffnen"}
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen((value) => !value)}
-            >
-              {navOpen ? <CloseIcon /> : <MenuIcon />}
+            <button type="button" className="icon-btn menu-btn" aria-label="Menü" onClick={() => setMenu((value) => !value)}>
+              {menu ? <CloseIcon /> : <MenuIcon />}
             </button>
           </div>
         </div>
       </header>
-      <main id="inhalt" className="main">
-        {children}
-      </main>
+      <main>{children}</main>
       <footer className="footer">
         <div className="container footer-inner">
           <div>
-            <div className="brand brand-small">
-              <Logo size={22} />
-              <span className="brand-text">
-                CardanoMix <strong>P2P</strong>
-              </span>
-            </div>
-            <p className="muted small">
-              Waren, digitale Produkte und Dienstleistungen mit ADA bezahlen. Kaufpreis direkt an den Anbieter,
-              1 ADA Plattformgebühr pro Kauf. Für den ADA/Fiat-Handel gibt es einen eigenen Treuhandablauf.
-            </p>
+            <strong>CardanoMix</strong>
+            <p className="muted">Official Cardano &amp; Midnight merch. Pay with ADA, USDR or NIGHT.</p>
           </div>
-          <nav className="footer-links" aria-label="Fußzeile">
-            <Link to="/so-funktionierts">So funktioniert’s</Link>
-            <Link to="/rechtliches#risiken">Risikohinweis</Link>
-            <Link to="/rechtliches#bedingungen">Nutzungsbedingungen</Link>
-            <Link to="/rechtliches#datenschutz">Datenschutz</Link>
-            <Link to="/rechtliches#impressum">Impressum</Link>
-          </nav>
+          <div className="footer-links">
+            <Link to="/rechtliches">Impressum &amp; Datenschutz</Link>
+            <Link to="/so-funktionierts">Zahlung</Link>
+            {social.x && (
+              <a href={social.x} target="_blank" rel="noreferrer">
+                <XIcon size={16} /> X
+              </a>
+            )}
+          </div>
         </div>
       </footer>
     </div>
